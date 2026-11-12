@@ -83,11 +83,12 @@ function isMood(tag) {
 // (et non Hip-hop), "post-punk" / "dance-punk" → Punk (et non Rock),
 // "Folk, World, & Country" (Discogs) → Folk.
 
-const GENRE_FAMILIES = ["Black music", "Jazz", "Rock", "Punk", "Pop", "Hip-hop",
+const GENRE_FAMILIES = ["Classical", "Black music", "Jazz", "Rock", "Punk", "Pop", "Hip-hop",
                         "Electronic", "Folk", "World music", "Autres"];
 
 const FAMILY_RULES = [
-  ["Jazz", /jazz|swing|bebop|big band/],
+  ["Classical", /classical|baroque/],
+  ["Jazz", /jazz|swing|bebop|big band|hard bop/],
   ["Electronic", /trip-?hop|electro|techno|house|ambient|downtempo|idm|dubstep|drum ?(&|and|n) ?bass|edm|trance|breakbeat|synthwave|chillwave|glitch|garage/],
   ["Hip-hop", /hip ?-?hop|rap|trap|drill|grime|boom bap/],
   ["Punk", /punk|hardcore|emo|oi!|riot grrrl/],
