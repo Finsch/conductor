@@ -87,7 +87,7 @@ const GENRE_FAMILIES = ["Classical", "Black music", "Jazz", "Rock", "Punk", "Pop
                         "Electronic", "Folk", "World music", "Autres"];
 
 const FAMILY_RULES = [
-  ["Classical", /classical|baroque/],
+  ["Classical", /classical/],
   ["Jazz", /jazz|swing|bebop|big band|hard bop/],
   ["Electronic", /trip-?hop|electro|techno|house|ambient|downtempo|idm|dubstep|drum ?(&|and|n) ?bass|edm|trance|breakbeat|synthwave|chillwave|glitch|garage/],
   ["Hip-hop", /hip ?-?hop|rap|trap|drill|grime|boom bap/],
