@@ -44,9 +44,10 @@ The interface is in French.
 
 ### Collection
 
-- **Grid or list view**, 20 albums per page, remembered between visits.
-- **Sort** by date added, title, artist, intensity, release date, length, or number of listens (most / least played).
-- **Filters**: genre families (folded by default, unfold to pick genres), decades, intensity, tier (S / A / B), favourite albums, on the phone, A–Z letter. `Z` resets the filters, `H` resets everything.
+- **Grid or list view**, 20 albums per page, remembered between visits; numbered page buttons (`1 2 3 4 5 … 13`, `Shift + ← →` also turns pages).
+- **List view columns**: year, genre, length, intensity and **listens** ("pas d'écoute", "1 écoute", "12 écoutes"); with the *recently played* sort, a **last listen** column is added ("aujourd'hui", "il y a 3 j", "23 oct.", "jamais").
+- **Sort** by date added, title, artist, intensity, release date, length, recently played, number of listens (most / least played), or **random** (a new order at each click; the order stays put while you turn pages or filter).
+- **Filters**: never listened, favourite albums, tier (S / A / B), intensity, genre families (folded by default, unfold to pick genres), decades, on the phone, A–Z letter. `Z` resets the filters, `H` resets everything.
 - **Search** across title, artist, genre, family, styles, moods, tags and label, accents ignored:
   - `jazz+fusion` — both words present (in any field);
   - `radiohead/glass animals` — either one;
@@ -74,7 +75,7 @@ The interface is in French.
 
 **bacs** page (next to insights in the menu, `Alt + B`): album selections, like playlists but for albums.
 - All bacs as cards (2 × 2 cover mosaic, or a chosen cover; number of albums, total length as "1j 2h 5min"), sorted A → Z, by average intensity (softest first, the value shown on each card) or by last change.
-- One bac: **▶ Lire le bac** (plays the first album, the others go to the queue), **Copier** (copies the bac as text, one "n. Artist — Title (year)" line per album); the bac page shows its average intensity and can sort its albums (bac order, recently / first added to the bac, artist, intensity, length, recently played, most / least played — dragging only in bac order), rename, delete; add albums from the collection (search by title or artist), reorder by drag and drop (like next up), remove ×; on each album, ▶ plays it and ≡+ adds it to the queue.
+- One bac: **▶ Lire le bac** (plays the first album, the others go to the queue), **Copier** (copies the bac as text, one "n. Artist — Title (year)" line per album); the bac page shows its average intensity and can sort its albums (bac order, recently / first added to the bac, artist, intensity, length, recently played, most / least played, random with a ↻ button to reshuffle — dragging only in bac order), rename, delete; add albums from the collection (search by title or artist), reorder by drag and drop (like next up), remove ×; on each album, ▶ plays it and ≡+ adds it to the queue.
 - **Cover of a bac**: automatic mosaic, the cover of one of its albums, an image from the PC, or an image pasted with `Ctrl + V`.
 - From an album page: **Bacs** button (`B`) — tick the bacs it belongs to, or create a new one with the album in it.
 - Saved in `datastorage/collection.js` (so in backups and the archive).
@@ -104,6 +105,8 @@ All their albums by release date (with the same ▶ / queue buttons on covers), 
 - **Sleep timer** (🌙 on the mini player, or on the phone remote): pause after 15, 30, 45 or 60 minutes, or at the end of the current album (instead of moving on to the queue). The button shows the minutes left; for the session only.
 - **Queue** of albums: add the same album several times, reorder by drag and drop, remove, total and remaining time ("En cours (6/11)").
 - **Gapless playback**: the next track is preloaded 30 s before the end and starts exactly when the current one ends.
+- **End of the queue**: when the album playing ends and nothing is queued, the player closes (with the "end of album" sleep timer it pauses on the last track instead).
+- **Several tabs**: only one tab plays and counts listens. A new tab opened while an album plays stays silent and counts nothing; pressing ▶ in it takes over at the same track and second (the other tab pauses), and the phone remote follows the tab that plays. A listen recorded twice (same start) is kept once.
 - **Listen counting**: an album counts as listened when **90 % of its length** was actually played (pauses and skips don't count) **and 90 % of its tracks** were heard (each at least halfway). The **last album of a session** (when the app is closed) counts from 60 % / 60 %, to leave a trace in the history. An album's progress lasts for the session: kept if the page is reloaded, reset when the app is closed. Listening time per day feeds the journal.
 - **Volume** 0–20, remembered.
 - **Media keys and Windows media panel**: the keyboard's play/pause, next and previous keys work even when the browser is in the background, and Windows' volume / media panel shows the track, artist, album and cover (the local cover once `datastorage` is authorised, otherwise the online one).
@@ -211,7 +214,9 @@ Everything is written to `datastorage/` (once the folder is authorised), a fract
 - `lyrics/` and `lyrics-synced/` — plain and synced lyrics;
 - `journal-entries/` — one Markdown note per day.
 
-**One-click archive** — the archive icon in the footer (or `Shift + A`) puts the whole `datastorage` folder, the app code (without `.git` or downloaded audio) and the browser-side settings (phone addresses, preferences) into a single dated `.zip` (`conductor-archive-2026-10-22.zip`), saved wherever you choose: USB stick, external drive, synced folder. No compression (covers already are), a few seconds. A reminder appears on the collection when the last archive is two weeks old. The `app` folder is picked once at the first archive (then one "Autoriser" click per session). To restore: unzip — `app` and `datastorage` side by side make a complete `conductor/` (see `LISEZ-MOI.txt` inside).
+**Google Drive backup** — the cloud icon in the footer. With *Google Drive for desktop* installed, your Drive is a folder of the PC (`G:\Mon Drive`): pick a folder there once (e.g. `Mon Drive\conductor`) and conductor. keeps an up-to-date copy of `datastorage` in it (`…\conductor\datastorage`), which Drive then uploads (right away, or when the internet is back). Only new or changed files are copied; files removed from `datastorage` are removed from the copy. Runs at start-up, about a minute after each save and every 15 minutes; the window shows the last sync and offers *Synchroniser maintenant*, *Changer de dossier* and *Tout recopier*. Like `datastorage`, Chrome asks again for access once per session (on the click after the `datastorage` one); a red dot on the icon flags an error (Drive closed, folder moved). Step-by-step guide: `docs/sauvegarde-drive.md` (also in the app's manuals). To restore: copy the `datastorage` folder from the Drive next to `app/`.
+
+**One-off archive** — `Shift + A` puts the whole `datastorage` folder, the app code (without `.git` or downloaded audio) and the browser-side settings (phone addresses, preferences) into a single dated `.zip` (`conductor-archive-2026-10-22.zip`), saved wherever you choose: USB stick, external drive. No compression (covers already are), a few seconds. The `app` folder is picked once at the first archive (then one "Autoriser" click per session). To restore: unzip — `app` and `datastorage` side by side make a complete `conductor/` (see `LISEZ-MOI.txt` inside).
 
 ---
 
@@ -297,7 +302,7 @@ conductor/
 │   │                       telecharger_albums.ps1 (downloads album playlists with yt-dlp, one folder per album),
 │   │                       Linux: conductor-usb.sh, telecharger_albums.sh, install-linux.sh (app menu entries),
 │   │                       remote/ (phone remote control: relay.js, start-remote.bat / .sh, point-acces.bat / .sh, public/ page)
-│   └── docs/               navidrome-man.md, telecommande.md, daily-tel-usb.md, linux.md, youtube-a-conductor.md, calage-paroles.md, tier-guide.md, toolkit.md
+│   └── docs/               navidrome-man.md, telecommande.md, daily-tel-usb.md, linux.md, youtube-a-conductor.md, calage-paroles.md, tier-guide.md, sauvegarde-drive.md, toolkit.md
 └── datastorage/            your data, outside the repo
     ├── collection.js       collection, notes, listening time
     ├── collection.prev.js  previous version (safety net)
@@ -335,6 +340,7 @@ Keep both folders side by side: the app reads and writes `../datastorage/`.
 | `docs/youtube-a-conductor.md` | The full path for a new album: YouTube → yt-dlp (`tools/telecharger_albums.ps1`) → **TagScanner** (fix tags) → WinSCP → Navidrome → USB cable → conductor. |
 | `docs/calage-paroles.md` | Syncing lyrics by hand for the karaoke, step by step |
 | `docs/tier-guide.md` | What S / A / B tiers mean |
+| `docs/sauvegarde-drive.md` | Setting up the Google Drive backup: Google Drive for desktop, choosing the folder, daily use, restoring |
 | `docs/toolkit.md` | Services used, costs |
 
 All guides are in French. They are also built into the app as step-by-step pages (book icon at the bottom of every page), next to an **About** page that presents the project to newcomers.

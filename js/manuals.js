@@ -683,6 +683,79 @@ const MANUALS = [
 
   // ===================================================================
   {
+    id: "sauvegarde-drive",
+    title: "Sauvegarder sur Google Drive",
+    short: "Une seule fois : Google Drive pour ordinateur, un dossier, puis conductor. tient une copie de datastorage à jour.",
+    icon: "cloud",
+    time: "10 min, une seule fois",
+    intro: "conductor. recopie votre dossier datastorage (collection, écoutes, notes, bacs, pochettes, paroles, journal) dans un dossier de votre Google Drive. Seuls les changements sont recopiés ; Google Drive les envoie en ligne, tout de suite ou au retour d'internet.",
+    parts: [
+      {
+        title: "Installer Google Drive",
+        steps: [
+          {
+            title: "Installer Google Drive pour ordinateur",
+            body: "<p>Téléchargez <b>Google Drive pour ordinateur</b> depuis <code>https://www.google.com/drive/download/</code>, installez-le et connectez-vous avec votre compte Google.</p><p>Dans l'explorateur Windows, un lecteur <b>Google Drive (G:)</b> apparaît, avec un dossier <b>Mon Drive</b>.</p>",
+            tip: "Le mode « Streaming des fichiers » (par défaut) suffit : une fois envoyés, les fichiers ne prennent pas de place en double sur le disque."
+          },
+          {
+            title: "Créer le dossier de sauvegarde",
+            body: "<p>Ouvrez <code>G:\\Mon Drive</code> et créez un dossier <b>conductor</b>.</p>",
+            tip: "Un dossier, pas la racine G:\\ : Chrome refuse en général la racine d'un lecteur."
+          }
+        ]
+      },
+      {
+        title: "Relier conductor. au dossier",
+        steps: [
+          {
+            title: "Ouvrir la fenêtre du nuage",
+            body: "<p>Dans conductor., le dossier <code>datastorage</code> doit être autorisé (pas de bandeau « Autoriser l'accès » en bas de page).</p><p>En bas de n'importe quelle page, cliquez sur l'<b>icône nuage</b>, entre la télécommande et les manuels.</p>"
+          },
+          {
+            title: "Choisir le dossier du Drive",
+            body: "<p>Cliquez sur <b>Choisir le dossier du Drive</b>, sélectionnez <code>G:\\Mon Drive\\conductor</code>, puis acceptez l'accès en écriture.</p><p>La première copie démarre (« Sauvegarde Drive : 12 / 340 ») : tout <code>datastorage</code>, pochettes comprises, quelques minutes la première fois. Résultat : <code>G:\\Mon Drive\\conductor\\datastorage</code>.</p>",
+            tip: "Pas un dossier à l'intérieur de conductor (ni datastorage lui-même) : ce ne serait pas une sauvegarde, conductor. le refuse."
+          }
+        ]
+      },
+      {
+        title: "Au quotidien",
+        steps: [
+          {
+            title: "Laisser faire",
+            body: "<p>La copie se met à jour à l'ouverture de conductor., environ une minute après chaque enregistrement, et toutes les 15 minutes. Seuls les fichiers nouveaux ou modifiés sont recopiés ; un fichier supprimé de <code>datastorage</code> est retiré de la copie.</p><p>L'infobulle du nuage donne l'heure de la dernière synchro ; un <b>point rouge</b> signale une erreur (détail dans la fenêtre).</p>"
+          },
+          {
+            title: "Autoriser l'accès à chaque session",
+            body: "<p>Comme pour <code>datastorage</code>, Chrome redemande l'accès au dossier du Drive à chaque ouverture : la demande part au clic qui suit celui de <code>datastorage</code>, ou avec le bouton <b>Autoriser l'accès au dossier</b> de la fenêtre.</p>",
+            tip: "Si Chrome propose « Autoriser à chaque visite », choisissez-le : plus de question ensuite."
+          },
+          {
+            title: "Les boutons de la fenêtre",
+            body: "<ul><li><b>Synchroniser maintenant</b> : copie tout de suite les derniers changements.</li><li><b>Changer de dossier</b> : un autre dossier du Drive (la copie y est refaite en entier).</li><li><b>Tout recopier</b> : recopie tout, même ce qui n'a pas changé (si des fichiers ont été effacés à la main dans le Drive).</li></ul>"
+          }
+        ]
+      },
+      {
+        title: "En cas de souci, restaurer",
+        steps: [
+          {
+            title: "Si la synchro échoue",
+            body: "<ul><li><b>« Dossier du Drive introuvable »</b> : Google Drive est-il lancé (icône dans la barre des tâches) ? Le dossier a-t-il été déplacé ou renommé ? Sinon <b>Changer de dossier</b>.</li><li><b>« Autorisez d'abord le dossier datastorage »</b> : bouton <b>Autoriser l'accès</b> du bandeau en bas de page.</li><li><b>Rien sur drive.google.com</b> : Google Drive envoie en arrière-plan, vérifiez son icône (en pause, hors ligne).</li></ul>"
+          },
+          {
+            title: "Restaurer sur un nouveau PC",
+            body: "<p>Récupérez le code de l'app (<code>conductor/app</code>), copiez <code>G:\\Mon Drive\\conductor\\datastorage</code> à côté, puis ouvrez <code>app/conductor.html</code> dans Chrome et autorisez <code>datastorage</code>.</p>",
+            tip: "Pour une copie ponctuelle sur une clé ou un disque externe, Maj + A fait toujours une archive .zip complète."
+          }
+        ]
+      }
+    ]
+  },
+
+  // ===================================================================
+  {
     id: "tiers",
     title: "Guide des tiers",
     short: "S, A, B : ce que veut dire chaque tier et comment choisir pour un album.",

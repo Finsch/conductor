@@ -31,6 +31,7 @@ Aucun serveur en ligne, aucun abonnement, rien de payant.
 | **WinSCP** (facultatif) | PC | Envoie des dossiers d'albums vers le téléphone (SFTP, par le câble USB) ; Linux : gestionnaire de fichiers en `sftp://` |
 | **yt-dlp + ffmpeg** (facultatif) | PC | Téléchargent les albums depuis YouTube (`tools/telecharger_albums.ps1`) |
 | **TagScanner** (facultatif) | PC | Corrige les tags de tout un album d'un coup avant l'envoi ; Linux : Kid3 |
+| **Google Drive pour ordinateur** (facultatif) | PC | Fait du Drive un dossier du PC : conductor. y tient une copie de `datastorage` (gratuit jusqu'à 15 Go ; `docs/sauvegarde-drive.md`) |
 
 Pour le site lui-même, rien d'autre à installer sur le PC. Sous Linux : `docs/linux.md`. Parcours complet d'un nouvel album : `docs/youtube-a-conductor.md`.
 
@@ -42,10 +43,11 @@ Pour le site lui-même, rien d'autre à installer sur le PC. Sous Linux : `docs/
 | `datastorage/collection.prev.js` | Version précédente (sécurité) |
 | `datastorage/covers/` | Pochettes en local |
 | `datastorage/lyrics/` | Paroles enregistrées (un fichier par album) |
+| Google Drive (si activé) | Copie à jour de tout `datastorage` |
 | Navigateur (localStorage) | Copie de travail de la collection · réglages Navidrome (jeton) · préférences d'affichage |
 | Téléphone | Vos fichiers audio (seule copie) |
 
-À sauvegarder : le dossier `datastorage` (et vos fichiers audio sur le téléphone). Le plus simple : icône **archive** du pied de page (ou `Maj + A`) → un `.zip` daté de tout `datastorage`, du code de l'app et des réglages du navigateur, à mettre sur une clé ou un disque externe. Rappel sur la collection au-delà de 2 semaines.
+À sauvegarder : le dossier `datastorage` (et vos fichiers audio sur le téléphone). Le plus simple : la **sauvegarde Google Drive** (icône nuage du pied de page), qui tient une copie de `datastorage` à jour dans votre Drive — voir `docs/sauvegarde-drive.md`. Pour une copie ponctuelle sur une clé ou un disque externe : `Maj + A` → un `.zip` daté de tout `datastorage`, du code de l'app et des réglages du navigateur.
 
 ## 4. Sans internet
 
