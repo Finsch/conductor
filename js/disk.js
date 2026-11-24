@@ -109,6 +109,7 @@ const Disk = window.top !== window ? frameDisk() : (function () {
         await flushLyrics();
         dirty = false;
         writeError = "";
+        document.dispatchEvent(new Event("disk:written"));   // sauvegarde Drive (js/drive-sync.js)
       } catch (e) {
         console.warn("datastorage :", e);
         writeError = "Écriture impossible dans datastorage : " + (e.message || e.name);

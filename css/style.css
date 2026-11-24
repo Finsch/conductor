@@ -1483,7 +1483,7 @@ a.album-card:hover .album-cover {
 
 .home {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-columns: minmax(0, 1fr) 234px;
   gap: 48px;
   align-items: start;
 }
@@ -1972,6 +1972,7 @@ div.in-col:hover .in-col-bar {
   overscroll-behavior: contain;
   margin-right: -8px;
   padding-right: 8px;
+  padding-left: 14px;   /* un peu d'air à gauche (et les cases à cocher jamais rognées) */
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
   transition: scrollbar-color 0.3s;
@@ -6760,6 +6761,50 @@ a.footer-help {
 .rm-actions {
   display: flex;
   justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* sauvegarde Google Drive : à gauche de l'archive */
+.footer-help.footer-drive {
+  position: relative;
+  width: 24px;
+  margin-right: 4px;
+}
+
+.footer-help.footer-drive.has-error::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d9534f;
+}
+
+/* Fenêtre « Sauvegarde Google Drive » (dans l'enveloppe) */
+.ds-dialog {
+  width: min(460px, calc(100% - 32px));
+}
+
+.ds-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 16px 0;
+  font-size: 14px;
+}
+
+.ds-facts dt { color: var(--text-muted); }
+.ds-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.ds-progress { font-size: 14px; font-variant-numeric: tabular-nums; }
+.ds-error { font-size: 14px; color: #e0837f; }
+
+.ds-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 16px;
 }

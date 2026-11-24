@@ -541,6 +541,7 @@
   const ICON = {
     remote: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><circle cx="12" cy="9" r="2.4"/><path d="M10 15h4M10 18h4"/>',
     archive: '<rect x="3" y="4" width="18" height="4.5" rx="1"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5"/><path d="M10 12.5h4"/>',
+    cloud: '<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.2 4.7 4.7 0 0 0 7 18.5z"/>',
     disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
     vinyl: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5" opacity=".45"/><circle cx="12" cy="12" r="1.6"/>',
     people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M15.5 4.9a3.2 3.2 0 0 1 0 6.2M17.5 13.8c2 .7 3.5 2.6 3.5 5.2"/>',
@@ -605,8 +606,8 @@
           '<div class="footer-tools">' +
             '<button type="button" class="footer-help footer-remote" title="Télécommande : piloter depuis un téléphone (Alt + R)" ' +
               'aria-label="Télécommande">' + svg(ICON.remote) + '</button>' +
-            '<button type="button" class="footer-help footer-archive" title="Archiver toutes vos données en un .zip (Maj + A)" ' +
-              'aria-label="Archiver">' + svg(ICON.archive) + '</button>' +
+            '<button type="button" class="footer-help footer-drive" title="Sauvegarde Google Drive" ' +
+              'aria-label="Sauvegarde Google Drive">' + svg(ICON.cloud) + '</button>' +
             '<a class="footer-help footer-manuals" href="' + ROOT + 'pages/manuals.html" title="Manuels : les guides pas à pas" ' +
               'aria-label="Manuels">' + svg(ICON.book) + '</a>' +
             '<button type="button" class="footer-help" title="Raccourcis clavier (?)" ' +
@@ -614,12 +615,26 @@
           '</div>' +
         '</div>' +
       '</div></div>';
-    footer.querySelector("button.footer-help:not(.footer-archive):not(.footer-remote)").addEventListener("click", openHelp);
+    footer.querySelector("button.footer-help:not(.footer-archive):not(.footer-remote):not(.footer-drive)").addEventListener("click", openHelp);
+    // Sauvegarde Google Drive (js/drive-sync.js, dans l'enveloppe) ; l'infobulle dit où on en est
+    const driveBtn = footer.querySelector(".footer-drive");
+    driveBtn.addEventListener("click", () => {
+      if (window.top !== window) parent.postMessage({ conductor: true, type: "cmd", name: "driveSync", args: [] }, "*");
+      else if (typeof DriveSync !== "undefined") DriveSync.open();
+    });
+    const driveTitle = () => {
+      let last = "", err = "";
+      try { last = localStorage.getItem("conductor01.drive.last") || ""; err = localStorage.getItem("conductor01.drive.error") || ""; } catch (e) {}
+      const when = last ? new Date(last).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      driveBtn.title = "Sauvegarde Google Drive" + (err ? " · erreur : " + err : when ? " · dernière le " + when : "");
+      driveBtn.classList.toggle("has-error", !!err);
+    };
+    driveTitle();
+    window.addEventListener("storage", e => { if (/^conductor01\.drive\./.test(e.key || "")) driveTitle(); });
     footer.querySelector(".footer-remote").addEventListener("click", () => {
       if (window.top !== window) parent.postMessage({ conductor: true, type: "cmd", name: "remotePanel", args: [] }, "*");
       else if (window.RemotePanel) RemotePanel.open();
     });
-    footer.querySelector(".footer-archive").addEventListener("click", runArchive);
     statsEl = footer.querySelector(".footer-stats");
     // Volume fixe, à gauche du bouton clavier (js/volume.js)
     if (window.Volume) {

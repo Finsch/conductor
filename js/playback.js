@@ -334,6 +334,7 @@
     closeMini: () => closeMini(),
     fullscreen: () => fsOpen(!fsIsOpen()),
     archive: () => { if (typeof Archive !== "undefined") Archive.run(); },
+    driveSync: () => { if (typeof DriveSync !== "undefined") DriveSync.open(); },
     // Stockage local (js/sdcard.js) : demandes de la page audio-files
     "sd:add": () => { if (typeof SD !== "undefined") SD.add(); },
     "sd:rescan": id => { if (typeof SD !== "undefined") SD.rescan(id); },
