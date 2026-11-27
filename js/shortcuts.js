@@ -542,6 +542,7 @@
     remote: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><circle cx="12" cy="9" r="2.4"/><path d="M10 15h4M10 18h4"/>',
     archive: '<rect x="3" y="4" width="18" height="4.5" rx="1"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5"/><path d="M10 12.5h4"/>',
     cloud: '<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.2 4.7 4.7 0 0 0 7 18.5z"/>',
+    phoneOut: '<rect x="5" y="2.5" width="10" height="19" rx="2"/><path d="M9 18.5h2"/><path d="M15 12h6.5M19 9.5l2.5 2.5-2.5 2.5"/>',
     disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
     vinyl: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5" opacity=".45"/><circle cx="12" cy="12" r="1.6"/>',
     people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M15.5 4.9a3.2 3.2 0 0 1 0 6.2M17.5 13.8c2 .7 3.5 2.6 3.5 5.2"/>',
@@ -606,6 +607,8 @@
           '<div class="footer-tools">' +
             '<button type="button" class="footer-help footer-remote" title="Télécommande : piloter depuis un téléphone (Alt + R)" ' +
               'aria-label="Télécommande">' + svg(ICON.remote) + '</button>' +
+            '<button type="button" class="footer-help footer-phone" title="Écouter dehors : conductor. sur l\'A12" ' +
+              'aria-label="Écouter dehors (A12)">' + svg(ICON.phoneOut) + '</button>' +
             '<button type="button" class="footer-help footer-drive" title="Sauvegarde Google Drive" ' +
               'aria-label="Sauvegarde Google Drive">' + svg(ICON.cloud) + '</button>' +
             '<a class="footer-help footer-manuals" href="' + ROOT + 'pages/manuals.html" title="Manuels : les guides pas à pas" ' +
@@ -615,7 +618,11 @@
           '</div>' +
         '</div>' +
       '</div></div>';
-    footer.querySelector("button.footer-help:not(.footer-archive):not(.footer-remote):not(.footer-drive)").addEventListener("click", openHelp);
+    footer.querySelector("button.footer-help:not(.footer-archive):not(.footer-remote):not(.footer-drive):not(.footer-phone)").addEventListener("click", openHelp);
+    footer.querySelector(".footer-phone").addEventListener("click", () => {
+      if (window.top !== window) parent.postMessage({ conductor: true, type: "cmd", name: "phoneSync", args: [] }, "*");
+      else if (typeof PhoneSync !== "undefined") PhoneSync.open();
+    });
     // Sauvegarde Google Drive (js/drive-sync.js, dans l'enveloppe) ; l'infobulle dit où on en est
     const driveBtn = footer.querySelector(".footer-drive");
     driveBtn.addEventListener("click", () => {

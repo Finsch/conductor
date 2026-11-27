@@ -27,6 +27,7 @@ The interface is in French.
     - [Full screen and karaoke](#full-screen-and-karaoke)
     - [Lyrics](#lyrics)
     - [Your audio files](#your-audio-files)
+    - [Listening away from the PC (A12)](#listening-away-from-the-pc-a12)
     - [Journal](#journal)
     - [Insights and fiches à compléter](#insights-and-fiches-à-compléter)
     - [Wrapped](#wrapped)
@@ -168,6 +169,18 @@ YouTube → yt-dlp (tools/telecharger_albums.ps1) → TagScanner → WinSCP → 
 - **[TagScanner](https://www.xdlab.ru/en/)** (free) is very useful to fix the tags of a whole album at once — artist, album artist, album, year, track numbers, cover — so that Navidrome groups the tracks correctly. On Linux: **Kid3** (or TagScanner under Wine).
 - Step by step: `docs/youtube-a-conductor.md`, or the built-in guide « De YouTube à conductor. ».
 
+### Listening away from the PC (A12)
+
+conductor. also runs **on the Android phone** (an A12 here), without the PC: Navidrome plays the music in the phone's headphones and the **iPhone controls it** with the usual remote (play / pause, tracks, progress, queue, collection, bacs, thoughts, and the **synced lyrics already saved** in `datastorage`). Listens, listening time and thoughts are saved in a copy of `datastorage` kept on the phone.
+
+- **On the phone (Termux)**: the remote's relay runs in phone mode (`node relay.js --mobile`, `tools/remote/mobile.js`): it serves conductor. itself to Chrome on the phone, reads and writes the phone's copy of `datastorage` (`js/phone-dir.js` mimics Chrome's folder access, which Android lacks, so the disk, lyrics, covers and journal code is unchanged), and relays the remote. A start screen (`js/phone-mode.js`) shows the remote's address, QR code and pairing code and Navidrome's state; one tap on *Commencer* unlocks sound (Chrome needs a gesture), then the screen can go off. Navidrome is pointed at the phone itself (`127.0.0.1:4533`).
+- **Setup from the PC**: footer icon *phone with an arrow* → *Écouter dehors (A12)*. Step 1 shows the install command to type in Termux (`curl -fsSL http://PC:8765/mobile/install.sh | bash`, served by the PC's relay: Node.js, the server in `~/conductor`, Termux:Widget buttons **conductor-dehors** / **conductor-dehors-stop**); step 2 pairs the PC with the phone (the phone's address and the 4-digit code shown by Termux); step 3, **Synchroniser maintenant** (first time, then after each conductor. update), sends `datastorage` (without the daily backups) and the Navidrome connection, while the phone downloads the app code from the PC's relay — only what changed, files removed from the PC are removed from the phone.
+- **Outside**: *conductor-dehors* starts Navidrome, the server and Chrome (the Termux window stays open while it runs); the iPhone reaches the phone through **Tailscale** (`http://100.x.x.x:8765`), whatever the network, as the iPhone usually can't reach devices on its own hotspot. The phone's volume follows the remote with the Termux:API app.
+- **One-time Android settings**: Android 12+ kills Termux's background programs (the "phantom process killer"): lifted once from the PC with `adb`; battery set to *Unrestricted* for Chrome, Termux and Tailscale; Tailscale with no exit node, without Tailscale DNS, *Always-on VPN*.
+- **Back home, sync** — automatic as soon as the phone answers the PC (USB tethering or the same Wi-Fi): when conductor. opens on the PC, what was done on the phone comes back **first** (listens without duplicates, listening time per day, thoughts, journal notes, ★ and other edited fields, bacs, added albums, new lyrics and covers), merged field by field so changes made on the PC meanwhile are kept. The phone's server keeps the collection as the PC last sent it (`~/conductor/.sync-base-collection.js`), so the PC knows exactly what changed outside. Then `datastorage` goes back to the phone as it changes (about 20 s after each save, like the Drive backup); conductor. open on the phone picks up the new collection at once. Closing the PC tab while something isn't written to `datastorage`, the phone or Google Drive yet: Chrome asks for confirmation and the sync starts right away. Outside, everything is saved on the phone only (no Drive, no internet needed).
+
+Full setup guide with every pitfall met along the way (PC address, Windows firewall, `.\adb` in PowerShell, `unauthorized`, Android killing Termux, Tailscale cutting the phone's internet, `192.0.0.4`…): `docs/ecouter-dehors.md`, also in the app's manuals.
+
 ### Journal
 
 <p align="center"><img src="assets/about/journal.jpg" alt="The journal: Ce jour-là, the month calendar with covers, the weekly goal and the month stats"></p>
@@ -277,7 +290,8 @@ Once albums are in the collection and your files are on a local drive (or the ph
 - playback of local files and Navidrome over Wi-Fi / hotspot / USB (local network only);
 - full screen, karaoke and lyrics already loaded or synced;
 - journal, notes, insights, wrapped, next up, exports and backups;
-- the phone remote control, when the phone is on the same Wi-Fi as the PC or on the PC's own hotspot (Tailscale, for 4G or another network, needs internet).
+- the phone remote control, when the phone is on the same Wi-Fi as the PC or on the PC's own hotspot (Tailscale, for 4G or another network, needs internet);
+- listening on the A12 without the PC: music, lyrics already saved and listens work offline on the phone; the iPhone remote reaches it through Tailscale (needs internet on both) or the same Wi-Fi.
 
 Needs internet: adding an album through the search (Deezer, Discogs) and completing sheets (genres, styles, tracklists), Deezer previews, lyrics never loaded before, covers whose site refused the copy (see *fiches à compléter*), Genius / Wikipedia links. Adding an album from your local folders works offline.
 
@@ -296,13 +310,16 @@ conductor/
 │   ├── js/                 one file per page, plus shared modules:
 │   │                       data (store), disk (datastorage), playback (engine), sdcard (local folders),
 │   │                       navidrome (phone), lyrics / karaoke, cover-actions, shortcuts, volume,
-│   │                       collection-core (sorts and filters, shared with the phone remote)…
+│   │                       collection-core (sorts and filters, shared with the phone remote),
+│   │                       drive-sync (Google Drive backup), phone-sync / phone-dir / phone-mode (conductor. on the A12)…
 │   ├── assets/
 │   ├── tools/              conductor-usb.bat / .ps1 (phone over USB cable: finds its address, opens conductor.),
 │   │                       telecharger_albums.ps1 (downloads album playlists with yt-dlp, one folder per album),
 │   │                       Linux: conductor-usb.sh, telecharger_albums.sh, install-linux.sh (app menu entries),
-│   │                       remote/ (phone remote control: relay.js, start-remote.bat / .sh, point-acces.bat / .sh, public/ page)
-│   └── docs/               navidrome-man.md, telecommande.md, daily-tel-usb.md, linux.md, youtube-a-conductor.md, calage-paroles.md, tier-guide.md, sauvegarde-drive.md, toolkit.md
+│   │                       remote/ (phone remote control: relay.js, start-remote.bat / .sh, point-acces.bat / .sh, public/ page;
+│   │                       mobile.js: phone mode of the relay, for conductor. on the A12),
+│   │                       mobile/install.sh (installs conductor. in Termux, served by the PC's relay)
+│   └── docs/               navidrome-man.md, telecommande.md, daily-tel-usb.md, linux.md, youtube-a-conductor.md, calage-paroles.md, tier-guide.md, sauvegarde-drive.md, ecouter-dehors.md, toolkit.md
 └── datastorage/            your data, outside the repo
     ├── collection.js       collection, notes, listening time
     ├── collection.prev.js  previous version (safety net)
@@ -340,6 +357,7 @@ Keep both folders side by side: the app reads and writes `../datastorage/`.
 | `docs/youtube-a-conductor.md` | The full path for a new album: YouTube → yt-dlp (`tools/telecharger_albums.ps1`) → **TagScanner** (fix tags) → WinSCP → Navidrome → USB cable → conductor. |
 | `docs/calage-paroles.md` | Syncing lyrics by hand for the karaoke, step by step |
 | `docs/tier-guide.md` | What S / A / B tiers mean |
+| `docs/ecouter-dehors.md` | Listening on the A12 without the PC, controlled from the iPhone: install from the PC, pairing, sending, Android settings (adb, phantom process killer, battery), Tailscale, outside routine, and a troubleshooting table of every issue met |
 | `docs/sauvegarde-drive.md` | Setting up the Google Drive backup: Google Drive for desktop, choosing the folder, daily use, restoring |
 | `docs/toolkit.md` | Services used, costs |
 

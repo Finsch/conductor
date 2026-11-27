@@ -6765,6 +6765,43 @@ a.footer-help {
   margin-top: 16px;
 }
 
+/* écouter dehors (A12) : à gauche de la sauvegarde Drive */
+.footer-help.footer-phone {
+  width: 24px;
+  margin-right: 4px;
+}
+
+/* Fenêtre « Écouter dehors (A12) » (js/phone-sync.js) */
+.ps-dialog { width: min(560px, calc(100% - 32px)); }
+
+.ps-step {
+  margin: 22px 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ps-cmd {
+  display: block;
+  margin: 8px 0;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  user-select: all;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 4px;
+}
+
+.ps-line { margin: 8px 0; font-size: 14px; }
+
+.ps-pair {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.ps-pair .field { flex: 1; min-width: 0; }
+.ps-pair .ps-pin { flex: 0 0 80px; }
+
 /* sauvegarde Google Drive : à gauche de l'archive */
 .footer-help.footer-drive {
   position: relative;
@@ -8923,3 +8960,113 @@ a.wr-rec:hover {
 .bc-cover-pick:hover {
   border-color: var(--text);
 }
+
+/* ---------- conductor. sur le téléphone (A12) : écran d'accueil (js/phone-mode.js) ---------- */
+.pm-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+.pm-screen[hidden] { display: none; }
+
+.pm-body {
+  width: min(380px, 100%);
+  text-align: center;
+}
+
+.pm-title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.pm-sub {
+  margin: 4px 0 22px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.pm-line {
+  margin: 8px 0;
+  font-size: 15px;
+}
+
+.pm-line.is-ok::before { content: "● "; color: #5cb85c; }
+.pm-line.is-warn { color: #e8b04b; }
+
+.pm-addr {
+  margin: 4px 0 10px;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-qr {
+  display: inline-block;
+  padding: 10px;
+  border-radius: 6px;
+  background: #fff;
+  line-height: 0;
+}
+
+.pm-go {
+  display: block;
+  width: 100%;
+  height: 56px;
+  margin: 24px 0 10px;
+  font-size: 18px;
+}
+
+.pm-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.pm-pill {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  z-index: 2900;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  overflow: hidden;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text);
+  background: rgba(40, 40, 40, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.pm-pill[hidden] { display: none; }
+
+/* Synchro A12 ↔ PC : message en bas à droite (js/phone-sync.js) */
+.ps-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 84px;
+  z-index: 2500;
+  max-width: min(420px, calc(100% - 32px));
+  padding: 10px 14px;
+  font-size: 14px;
+  color: var(--text);
+  background: rgba(40, 40, 40, 0.96);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
+.ps-toast[hidden] { display: none; }

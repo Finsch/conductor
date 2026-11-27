@@ -1089,6 +1089,16 @@
       : "glisser sur la pochette ← → : titre · ↑ ↓ : volume de l'appli" + (appVol != null ? " (" + appVol + "/20)" : "");
     $("vol-pc").hidden = pcVol == null;
     if (pcVol != null) paintVol($("vol-pc"), pcVol, 100, v => v + " %", msg && msg.sysMuted);
+    // conductor. sur le téléphone (A12, mode dehors) : c'est le volume du téléphone
+    const who = msg && msg.hostKind === "phone" ? "A12" : "PC";
+    const box = $("vol-pc");
+    if (box.dataset.who !== who) {
+      box.dataset.who = who;
+      const name = who === "A12" ? "du téléphone" : "du PC";
+      box.querySelector(".vol-label").textContent = who;
+      box.querySelector(".vol-bar").setAttribute("aria-label", "Volume " + name);
+      box.querySelectorAll(".vol-btn").forEach(b => b.setAttribute("aria-label", "Volume " + name + (Number(b.dataset.step) < 0 ? " −" : " +")));
+    }
   }
   function paintVol(box, v, max, fmt, muted) {
     const pct = v == null ? 0 : Math.max(0, Math.min(1, v / max)) * 100;

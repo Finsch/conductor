@@ -376,23 +376,147 @@ const Store = (function () {
     try { return JSON.parse(localStorage.getItem(NOTES_KEY)) || {}; } catch (e) { return {}; }
   }
 
-  (function adoptFile() {
-    const file = window.CONDUCTOR_DATA;
-    if (!file || !Array.isArray(file.albums)) return;
+  function adoptFile(file, force) {
+    if (!file || !Array.isArray(file.albums)) return false;
     let localSaved = "";
     try { localSaved = localStorage.getItem(SAVED_KEY) || ""; } catch (e) {}
-    if (!localSaved || (file.savedAt || "") > localSaved) {
+    if (force || !localSaved || (file.savedAt || "") > localSaved) {
       try {
         localStorage.setItem(KEY, JSON.stringify(file.albums));
         if (file.notes && typeof file.notes === "object") localStorage.setItem(NOTES_KEY, JSON.stringify(file.notes));
         if (file.listening && typeof file.listening === "object") localStorage.setItem(LISTEN_KEY, JSON.stringify(file.listening));
         if (Array.isArray(file.bacs)) localStorage.setItem(CRATES_KEY, JSON.stringify(file.bacs));
         localStorage.setItem(SAVED_KEY, file.savedAt || new Date().toISOString());
+        return true;
       } catch (e) {
         console.warn("Copie de datastorage dans le navigateur impossible :", e);
       }
     }
-  })();
+    return false;
+  }
+  adoptFile(window.CONDUCTOR_DATA, false);
+
+  // ---------- Fusion des changements faits sur l'A12 (écouter dehors) ----------
+  // base : la collection telle que le PC l'a envoyée au téléphone ; phone : celle du téléphone
+  // aujourd'hui. Ce qui diffère entre les deux a été fait sur le téléphone, et s'applique ici,
+  // champ par champ, sans écraser ce qui a changé sur le PC entre-temps :
+  //  - albums : champs modifiés sur le téléphone ; listes (écoutes, thoughts, journal d'écoute,
+  //    morceaux favoris…) fusionnées élément par élément (ajouts et retraits du téléphone) ;
+  //    albums ajoutés sur le téléphone ;
+  //  - temps d'écoute : ce que le téléphone a ajouté chaque jour ;
+  //  - notes du journal : la plus récente ; bacs : comme les albums.
+  // Sans base (premier échange) : seulement des ajouts sûrs (écoutes, thoughts, temps d'écoute du
+  // jour le plus grand, notes plus récentes, albums inconnus ici).
+  const J = v => JSON.stringify(v === undefined ? null : v);
+  const itemKey = x => x && typeof x === "object" ? (x.id || x.startedAt || x.loggedAt || x.at || null) : (typeof x === "string" ? "s:" + x : null);
+  function mergeList(pc, base, phone) {
+    pc = Array.isArray(pc) ? pc : [];
+    phone = Array.isArray(phone) ? phone : [];
+    const keyed = phone.concat(pc).every(x => itemKey(x) != null);
+    if (!keyed) return base ? phone.slice() : pc;   // liste sans clés (morceaux…) : celle du téléphone
+    const b = new Map((base || []).map(x => [itemKey(x), x]));
+    const ph = new Map(phone.map(x => [itemKey(x), x]));
+    let out = pc.slice();
+    if (base) out = out.filter(x => !(b.has(itemKey(x)) && !ph.has(itemKey(x))));      // retirés sur le téléphone
+    const idx = new Map(out.map((x, i) => [itemKey(x), i]));
+    for (const [k, x] of ph) {
+      if (!idx.has(k)) { out.push(x); continue; }                                       // ajouté sur le téléphone
+      if (base && b.has(k) && J(b.get(k)) !== J(x)) out[idx.get(k)] = x;               // modifié sur le téléphone
+    }
+    if (out.some(x => x && x.at && x.startedAt)) out.sort((x, y) => String(x.at).localeCompare(String(y.at)));   // écoutes : dans l'ordre
+    return out;
+  }
+  function mergeRecord(pc, base, phone, stats) {
+    const keys = new Set(Object.keys(phone).concat(base ? Object.keys(base) : []));
+    for (const k of keys) {
+      if (k === "id") continue;
+      const bv = base ? base[k] : undefined, pv = phone[k];
+      if (base && J(bv) === J(pv)) continue;                       // pas touché sur le téléphone
+      if (Array.isArray(pv) || Array.isArray(bv)) {
+        const before = J(pc[k]);
+        const merged = mergeList(pc[k], base ? bv : null, pv);
+        if (J(merged) !== before) {
+          if (k === "plays") stats.plays += Math.max(0, merged.length - (pc[k] || []).length);
+          if (k === "thoughts") stats.thoughts++;
+          pc[k] = merged;
+          stats.changed++;
+        }
+        continue;
+      }
+      if (!base) continue;                                          // sans base : pas de champ simple
+      if (pv === undefined) delete pc[k]; else pc[k] = pv;
+      stats.changed++;
+    }
+  }
+  function mergePhone(baseFile, phoneFile) {
+    const stats = { plays: 0, thoughts: 0, albums: 0, seconds: 0, notes: 0, bacs: 0, changed: 0 };
+    if (!phoneFile || !Array.isArray(phoneFile.albums)) return stats;
+    const base = baseFile && Array.isArray(baseFile.albums) ? baseFile : null;
+    // Albums
+    const albums = load();
+    const byId = new Map(albums.map(a => [a.id, a]));
+    const baseById = new Map(base ? base.albums.map(a => [a.id, a]) : []);
+    for (const ph of phoneFile.albums) {
+      if (!ph || !ph.id) continue;
+      const pc = byId.get(ph.id), b = baseById.get(ph.id);
+      if (!pc) {
+        if (!b) { albums.push(ph); byId.set(ph.id, ph); stats.albums++; stats.plays += (ph.plays || []).length; }
+        continue;                                                   // supprimé ici depuis : on le laisse
+      }
+      mergeRecord(pc, b || (base ? null : null), ph, stats);
+    }
+    // Temps d'écoute par jour
+    const listening = loadListening();
+    const pl = phoneFile.listening || {}, bl = base ? base.listening || {} : null;
+    for (const [day, secs] of Object.entries(pl)) {
+      if (bl) {
+        const d = Math.round((secs || 0) - (bl[day] || 0));
+        if (d > 0) { listening[day] = (listening[day] || 0) + d; stats.seconds += d; }
+      } else if ((secs || 0) > (listening[day] || 0)) {
+        stats.seconds += Math.round(secs - (listening[day] || 0));
+        listening[day] = Math.round(secs);
+      }
+    }
+    // Notes du journal : la plus récente
+    const notes = loadNotes();
+    const pn = phoneFile.notes || {}, bn = base ? base.notes || {} : {};
+    for (const day of new Set(Object.keys(pn).concat(Object.keys(bn)))) {
+      if (J(pn[day]) === J(bn[day])) continue;
+      if (!pn[day]) { if (base && J(notes[day]) === J(bn[day])) { delete notes[day]; stats.notes++; } continue; }
+      if (!notes[day] || String(pn[day].updatedAt || "") > String(notes[day].updatedAt || "")) { notes[day] = pn[day]; stats.notes++; }
+    }
+    // Bacs
+    const bacs = loadCrates();
+    const bacById = new Map(bacs.map(x => [x.id, x]));
+    const baseBacs = new Map(base && Array.isArray(base.bacs) ? base.bacs.map(x => [x.id, x]) : []);
+    for (const ph of phoneFile.bacs || []) {
+      if (!ph || !ph.id) continue;
+      const pc = bacById.get(ph.id), b = baseBacs.get(ph.id);
+      if (!pc) { if (!b) { bacs.push(ph); stats.bacs++; } continue; }
+      const before = J(pc);
+      mergeRecord(pc, b || null, ph, { plays: 0, thoughts: 0, changed: 0 });
+      if (J(pc) !== before) stats.bacs++;
+    }
+    // Bacs supprimés sur le téléphone (et pas modifiés ici depuis)
+    let bacsOut = bacs;
+    if (base) bacsOut = bacs.filter(x => !(baseBacs.has(x.id) && !(phoneFile.bacs || []).some(y => y.id === x.id) && J(x) === J(baseBacs.get(x.id)) && ++stats.bacs));
+    // Enregistrement
+    if (stats.changed || stats.albums) save(albums);
+    if (stats.seconds) {
+      localStorage.setItem(LISTEN_KEY, JSON.stringify(listening));
+      document.dispatchEvent(new CustomEvent("listening:changed"));
+    }
+    if (stats.notes) {
+      localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+      document.dispatchEvent(new CustomEvent("notes:changed"));
+    }
+    if (stats.bacs) saveCrates(bacsOut);
+    if (stats.seconds || stats.notes) {
+      localStorage.setItem(SAVED_KEY, new Date().toISOString());
+      if (typeof Disk !== "undefined") Disk.changed();
+    }
+    return stats;
+  }
 
   function load() {
     let albums;
@@ -523,6 +647,15 @@ const Store = (function () {
     // Données brutes, pour l'écriture sur le disque
     raw() {
       return load();
+    },
+
+    // Écouter dehors (js/phone-sync.js, js/phone-mode.js)
+    mergePhone,
+    // Sur le téléphone : collection reçue du PC, adoptée tout de suite (les pages se mettent à jour)
+    adoptData(file) {
+      if (!adoptFile(file, true)) return false;
+      ["albums:changed", "listening:changed", "notes:changed", "bacs:changed"].forEach(t => document.dispatchEvent(new CustomEvent(t)));
+      return true;
     },
 
     // ---------- Temps d'écoute par jour ----------

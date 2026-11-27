@@ -483,6 +483,11 @@ const Disk = window.top !== window ? frameDisk() : (function () {
   async function init() {
     dirty = Store.savedAt() > ((window.CONDUCTOR_DATA && window.CONDUCTOR_DATA.savedAt) || "") ||
       Object.keys(pendingLyrics).length > 0;
+    // Sur le téléphone (A12) : datastorage par le serveur de Termux (js/phone-dir.js), sans autorisation
+    if (typeof PhoneDir !== "undefined" && PhoneDir.likely && await PhoneDir.available()) {
+      handle = PhoneDir.root();
+      return connected();
+    }
     if (!supported) return render();
     try {
       handle = await loadHandle();
@@ -559,6 +564,7 @@ const Disk = window.top !== window ? frameDisk() : (function () {
     writeLyrics, lyricsPath, pendingLyricsFor, safeName,
     readLyrics, readSynced, writeSynced, coverBlob, coverFile,
     state: () => state,
+    dirty: () => dirty,   // modifications pas encore écrites (fermeture de l'onglet)
     dir: () => handle   // dossier datastorage (archive : js/archive.js)
   };
 })();

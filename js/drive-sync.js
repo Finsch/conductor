@@ -135,9 +135,11 @@ const DriveSync = (function () {
     return running;
   }
 
+  let waiting = false;   // un envoi est prévu (fermeture de l'onglet : à faire avant)
   function schedule(ms) {
     clearTimeout(timer);
-    timer = setTimeout(() => run(), ms);
+    waiting = true;
+    timer = setTimeout(() => { waiting = false; run(); }, ms);
   }
 
   // ---------- Choisir / autoriser ----------
@@ -260,5 +262,10 @@ const DriveSync = (function () {
   }
 
   init();
-  return { open, run, choose, allow, state: () => state };
+  return {
+    open, run, choose, allow, state: () => state,
+    // Fermeture de l'onglet : une copie vers le Drive est-elle prévue ou en cours ?
+    pending: () => state === "ready" && (waiting || !!running),
+    flush: () => { clearTimeout(timer); waiting = false; return run(); }
+  };
 })();

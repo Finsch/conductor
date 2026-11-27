@@ -683,6 +683,148 @@ const MANUALS = [
 
   // ===================================================================
   {
+    id: "ecouter-dehors",
+    title: "Écouter dehors avec l'A12",
+    short: "conductor. sur l'A12 : la musique sort de ses écouteurs, l'iPhone pilote. Installation, réglages Android et Tailscale, dépannage.",
+    icon: "phoneOut",
+    time: "30 à 45 min la première fois",
+    intro: "conductor. tourne sur l'A12, dans Termux : Navidrome joue la musique dans ses écouteurs, l'iPhone pilote avec la télécommande habituelle (lecture, file, collection, bacs, thoughts, paroles enregistrées). Dehors, tout s'enregistre sur l'A12 seulement ; de retour, conductor. sur le PC récupère tout seul ce qui y a été fait. Il faut avant : Navidrome installé dans Termux (~/navidrome.sh), Termux:Widget, la télécommande du PC, Tailscale sur l'A12 et l'iPhone.",
+    parts: [
+      {
+        title: "Chez vous : installer et envoyer",
+        steps: [
+          {
+            title: "Brancher l'A12 au PC",
+            body: "<p>Câble USB, puis sur l'A12 : <b>Settings → Connections → Mobile Hotspot and Tethering → USB tethering</b>.</p>"
+          },
+          {
+            title: "Démarrer le relais du PC",
+            body: "<p>Actualisez conductor. (<code>Ctrl + F5</code>), puis icône <b>téléphone</b> du pied de page → <b>Arrêter</b> s'il tourne → <b>Démarrer la télécommande</b>.</p>",
+            tip: "Le relais doit tourner avec la dernière version : c'est lui qui fournit l'installation et le code de l'app au téléphone."
+          },
+          {
+            title: "Installer le serveur sur l'A12",
+            body: "<p>Icône <b>téléphone avec une flèche</b> du pied de page → fenêtre <b>Écouter dehors (A12)</b>. Tapez la commande de l'étape 1 dans <b>Termux</b>, par exemple :</p><p><code>curl -fsSL http://192.168.36.113:8765/mobile/install.sh | bash</code></p><p>À la fin, Termux affiche <b>un code à 4 chiffres</b>.</p>",
+            tip: "L'adresse du PC change selon le branchement (câble : 192.168.36.x, wifi de l'iPhone : 172.20.10.x) : prenez celle que la fenêtre affiche à ce moment-là."
+          },
+          {
+            title: "Relier le PC à l'A12",
+            body: "<p>Étape 2 de la fenêtre : <b>adresse du téléphone</b> sur le câble (dans Termux, <code>ifconfig | grep \"inet \"</code>, la ligne en <code>192.168.36.</code>, par exemple <code>192.168.36.250</code>) et le <b>code</b> → <b>Relier</b>.</p>",
+            tip: "Après une réinstallation du serveur, cliquez d'abord sur « changer » pour refaire l'appairage."
+          },
+          {
+            title: "Première synchro",
+            body: "<p>Étape 3 : <b>Synchroniser maintenant</b>. Partent le code de l'app, datastorage (sans les sauvegardes du jour) et la connexion à Navidrome. La fenêtre affiche « code de l'app… », « datastorage x / y », puis « A12 connecté · dernière synchro : à l'instant ». Ensuite tout est automatique ; le bouton ne sert plus qu'après une mise à jour de conductor.</p>"
+          },
+          {
+            title: "Vérifier, encore branché",
+            body: "<p>Ajoutez le widget (appui long sur l'accueil → Widgets → <b>Termux:Widget</b>), touchez <b>conductor-dehors</b> : une fenêtre Termux s'ouvre <b>et reste ouverte</b>, Chrome affiche conductor. avec <b>« Navidrome : prêt »</b>, l'adresse et le QR code de la télécommande. Puis <b>conductor-dehors-stop</b>.</p>"
+          }
+        ]
+      },
+      {
+        title: "Une fois : empêcher Android de couper Termux",
+        steps: [
+          {
+            title: "Pourquoi",
+            body: "<p>Android 12 et plus arrête en arrière-plan les programmes lancés par Termux. Symptôme : après quelques minutes, la musique s'arrête, conductor. affiche « Navidrome ne répond pas » et « Pas de réseau », la télécommande ne trouve plus l'hôte. Le réglage se fait une fois, avec le PC, et tient après un redémarrage.</p>",
+            tip: "Android 14 : Developer options → Disable child process restrictions suffit, pas besoin du PC."
+          },
+          {
+            title: "Activer le débogage USB",
+            body: "<p><b>Settings → About phone → Software information</b> → touchez <b>7 fois Build number</b>. <b>Developer options</b> apparaît tout en bas de Settings : activez <b>USB debugging</b>.</p>"
+          },
+          {
+            title: "Platform-Tools sur le PC",
+            body: "<p>Téléchargez <code>https://dl.google.com/android/repository/platform-tools-latest-windows.zip</code>, <b>Extraire tout…</b>, ouvrez le dossier <code>platform-tools</code> dans l'Explorateur et tapez <code>powershell</code> dans la barre d'adresse.</p>"
+          },
+          {
+            title: "Autoriser le PC",
+            body: "<p>A12 branché et déverrouillé : <code>.\\adb devices</code> doit afficher <code>R58…  device</code>.</p><ul><li><b>« adb n'est pas reconnu »</b> : dans PowerShell, tapez <code>.\\adb</code>, pas <code>adb</code>.</li><li><b><code>unauthorized</code> sans fenêtre « Allow USB debugging? »</b> : Developer options → <b>Revoke USB debugging authorizations</b>, USB debugging off / on, rebranchez (notification USB → <b>Transferring files</b> si besoin), acceptez en cochant « Always allow ».</li></ul>"
+          },
+          {
+            title: "Lever la limite",
+            body: "<p><code>.\\adb shell \"device_config set_sync_disabled_for_tests persistent\"</code></p><p><code>.\\adb shell \"device_config put activity_manager max_phantom_processes 2147483647\"</code></p><p><code>.\\adb shell \"device_config get activity_manager max_phantom_processes\"</code> doit répondre <b>2147483647</b>. USB debugging peut ensuite être désactivé.</p>",
+            tip: "Android 12L / 13 : ajoutez .\\adb shell \"settings put global settings_enable_monitor_phantom_procs false\"."
+          },
+          {
+            title: "Batterie",
+            body: "<p><b>Settings → Apps → Chrome → Battery → Unrestricted</b>, idem pour <b>Termux</b> et <b>Tailscale</b>.</p>"
+          }
+        ]
+      },
+      {
+        title: "Une fois : Tailscale",
+        steps: [
+          {
+            title: "Pourquoi Tailscale",
+            body: "<p>Sur son propre partage de connexion, l'iPhone ne joint souvent pas les appareils connectés (Safari : « your iPhone is not connected to the internet »). Tailscale relie l'iPhone à l'A12 quel que soit le réseau, tant que les deux ont internet.</p>"
+          },
+          {
+            title: "Régler Tailscale sur l'A12",
+            body: "<ul><li>Tailscale sur l'A12 et l'iPhone, même compte, connectés.</li><li>Appli Tailscale de l'A12 : <b>Exit node → None</b>, et menu → DNS settings → <b>Use Tailscale DNS</b> désactivé (sinon l'A12 perd internet : « This site can't be reached »).</li><li><b>Settings → Connections → More connection settings → VPN</b> → ⚙ de Tailscale → <b>Always-on VPN</b>.</li></ul><p>Notez l'adresse de l'A12 dans Tailscale (<code>100.x.x.x</code>).</p>"
+          }
+        ]
+      },
+      {
+        title: "Dehors",
+        steps: [
+          {
+            title: "Lancer conductor. sur l'A12",
+            body: "<p>Câble débranché, Tailscale actif sur l'A12 et l'iPhone, écouteurs branchés : <b>conductor-dehors</b>. Laissez la fenêtre Termux ouverte, revenez à Chrome. Avec « Navidrome : prêt », touchez <b>Commencer</b>.</p>",
+            tip: "Chrome ne joue le son qu'après un toucher sur la page ; ensuite l'iPhone fait tout, écran de l'A12 éteint."
+          },
+          {
+            title: "Piloter depuis l'iPhone",
+            body: "<p>Safari : <code>http://100.x.x.x:8765</code> (adresse Tailscale de l'A12, aussi sur l'écran de conductor., ligne « Sinon : … »), puis le code affiché sur l'A12. Ajoutez la page à l'écran d'accueil. Lancez un album, ouvrez les paroles (bouton micro).</p>"
+          },
+          {
+            title: "Arrêter",
+            body: "<p>En rentrant : laissez conductor-dehors tourner, branchez l'A12 au PC (USB tethering) et ouvrez conductor. sur le PC : la synchro se fait toute seule. Ensuite seulement, <b>conductor-dehors-stop</b> (arrête aussi Navidrome).</p>"
+          }
+        ]
+      },
+      {
+        title: "De retour : la synchro avec le PC",
+        steps: [
+          {
+            title: "A12 → PC à l'ouverture",
+            body: "<p>A12 relié au PC (câble + <b>USB tethering</b>, ou même wifi) et son serveur lancé : à l'ouverture de conductor. sur le PC, ce qui a été fait sur l'A12 revient d'abord, avant tout le reste — écoutes (sans doublon), temps d'écoute, thoughts, notes du journal, ★, bacs, albums ajoutés, paroles et pochettes. Un message en bas à droite le résume.</p>",
+            tip: "La fusion se fait champ par champ : ce qui a changé sur le PC entre-temps est gardé. A12 branché plus tard : conductor. réessaie chaque minute."
+          },
+          {
+            title: "PC → A12 au fil de l'eau",
+            body: "<p>Ensuite, datastorage repart vers l'A12 (seulement ce qui a changé), une vingtaine de secondes après chaque enregistrement, comme la sauvegarde Google Drive. conductor. ouvert sur l'A12 reprend aussitôt la collection reçue.</p>"
+          },
+          {
+            title: "Fermer l'onglet",
+            body: "<p>S'il reste quelque chose à écrire dans datastorage, à envoyer à l'A12 ou au Google Drive, Chrome demande « Quitter le site ? » et l'envoi part tout de suite : restez quelques secondes, jusqu'à « Tout est synchronisé : vous pouvez fermer l'onglet ».</p>"
+          }
+        ]
+      },
+      {
+        title: "Dépannage",
+        steps: [
+          {
+            title: "Installation et envoi",
+            body: "<ul><li><b><code>curl: (28) Failed to connect</code></b> : mauvaise adresse du PC (câble et wifi diffèrent) ou pare-feu Windows. Testez <code>http://ADRESSE:8765</code> dans Chrome sur l'A12 ; pare-feu : PowerShell administrateur → <code>New-NetFirewallRule -DisplayName \"conductor. relais\" -Direction Inbound -Protocol TCP -LocalPort 8765 -Action Allow -Profile Any</code>.</li><li><b>Installation qui échoue alors que le PC répond</b> : relais du PC lancé avant une mise à jour → Arrêter / Démarrer.</li><li><b>« introuvable » sur 127.0.0.1:8765/app</b> : l'envoi n'a pas encore été fait.</li><li><b>Code impossible à taper, « Envoi… » sans progression</b> : anciennes versions, actualisez conductor. (Ctrl + F5).</li><li><b>Les écoutes faites dehors ne reviennent pas</b> : fenêtre Écouter dehors (A12) → « A12 connecté » ? Sinon câble + USB tethering (ou même wifi) et conductor-dehors lancé ; « Serveur du téléphone trop ancien » → relancez la commande d'installation.</li><li><b>« Quitter le site ? » à la fermeture</b> : une synchro n'est pas finie ; restez jusqu'à « Tout est synchronisé ».</li></ul>"
+          },
+          {
+            title: "Sur l'A12",
+            body: "<ul><li><b>« This site can't be reached » au lancement, ou Navidrome qui s'arrête 2 s après (« Stopping HTTP server »)</b> : ancien lanceur, relancez la commande d'installation.</li><li><b>Musique coupée après quelques minutes, « Navidrome ne répond pas », « Pas de réseau »</b> : Android coupe Termux, voir « empêcher Android de couper Termux ».</li><li><b>Rien ne joue, même dans l'interface web de Navidrome, alors que les albums s'affichent</b> (<code>~/navidrome.log</code> : <code>Invalid symlink … permission denied</code>) : Android a retiré à Termux l'accès au stockage. Dans Termux, <code>termux-setup-storage</code> → <b>Allow</b>, puis Settings → Apps → Termux → Permissions → Files and media → <b>Allow management of all files</b> ; <code>ls ~/storage/shared</code> doit lister vos dossiers. Puis conductor-dehors-stop, conductor-dehors.</li><li><b>Après un redémarrage, Navidrome ne répond pas</b> (<code>pgrep -a navidrome</code> vide) : ancien lanceur, relancé pendant que Navidrome s'arrêtait. Relancez la commande d'installation ; en attendant, attendez 5 s entre conductor-dehors-stop et conductor-dehors.</li><li><b>Adresse 192.0.0.4</b> : adresse interne d'Android en 4G, injoignable ; utilisez Tailscale.</li><li><b>Volume de l'A12 pas réglable depuis l'iPhone</b> : installez Termux:API (F-Droid), puis relancez l'installation.</li></ul>",
+            tip: "Diagnostic dans Termux : pgrep -a navidrome ; pgrep -af \"relay.js\" ; tail -5 ~/navidrome.log ; ifconfig | grep \"inet \""
+          },
+          {
+            title: "Côté iPhone",
+            body: "<ul><li><b>« your iPhone is not connected to the internet »</b> : passez par Tailscale (adresse 100.x.x.x).</li><li><b>L'A12 n'a plus internet avec Tailscale</b> : Exit node → None, Use Tailscale DNS désactivé.</li><li><b>100.x.x.x:8765 ne charge plus</b> : Tailscale endormi sur l'A12 → batterie Unrestricted et Always-on VPN ; vérifiez qu'il est connecté des deux côtés.</li><li><b>La télécommande répond mais rien ne joue</b> : touchez Commencer sur l'A12, vérifiez « Navidrome : prêt ».</li></ul>"
+          }
+        ]
+      }
+    ]
+  },
+
+  // ===================================================================
+  {
     id: "sauvegarde-drive",
     title: "Sauvegarder sur Google Drive",
     short: "Une seule fois : Google Drive pour ordinateur, un dossier, puis conductor. tient une copie de datastorage à jour.",

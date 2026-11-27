@@ -11,6 +11,8 @@
 //   lancement à l'autre (.remote-key.json) ; « nouveau code » dans conductor. les change et
 //   oublie les téléphones. Jetons : .remote-tokens.json
 // - Options : --log (journal dans relay.log, pour un lancement sans fenêtre)
+//             --mobile (sur le téléphone, dans Termux : sert aussi conductor. et sa copie de
+//             datastorage, et reçoit l'envoi depuis le PC — voir mobile.js)
 // - Volume du PC : Windows (Core Audio, via PowerShell), Linux (pactl / amixer), macOS (osascript).
 // - Aucune dépendance : node relay.js   (Node 18 ou plus récent)
 //
@@ -32,6 +34,8 @@ const COVERS = path.join(ROOT, "datastorage", "covers");
 const TOKENS_FILE = path.join(HERE, ".remote-tokens.json");
 const KEY_FILE = path.join(HERE, ".remote-key.json");
 const LOG_FILE = process.argv.includes("--log") ? path.join(HERE, "relay.log") : "";
+const MOBILE = process.argv.includes("--mobile");
+const ANDROID = process.platform === "android" || process.env.CONDUCTOR_ANDROID === "1";   // variable : essais hors téléphone
 
 // Code (4 chiffres) et clé du QR code : gardés d'un lancement à l'autre
 let PIN = "", KEY = "";
@@ -71,21 +75,73 @@ function log(msg) {
 
 // Classées : wifi d'abord, puis le point d'accès du PC (Windows 192.168.137.x, Linux 10.42.x.x), puis Tailscale, puis le reste. Ignorées : adresses 169.254.x
 // (réseau non configuré) et la carte VirtualBox (192.168.56.x).
+// Android récent : os.networkInterfaces() peut être refusé. On retrouve alors les adresses du
+// téléphone par la route vers quelques destinations, sans rien envoyer : Tailscale (100.100.100.100),
+// le partage de connexion de l'iPhone (172.20.10.1), internet (8.8.8.8). Ignorées : 192.0.0.x
+// (adresse interne d'Android en 4G, injoignable).
+let routeIps = {};
+function findRouteIps() {
+  const found = {};
+  const targets = { tailscale: "100.100.100.100", iphone: "172.20.10.1", internet: "8.8.8.8" };
+  let left = Object.keys(targets).length;
+  const done = () => { if (--left === 0) routeIps = found; };
+  for (const [kind, ip] of Object.entries(targets)) {
+    try {
+      const s = require("dgram").createSocket("udp4");
+      s.on("error", () => { try { s.close(); } catch (e) {} done(); });
+      s.connect(53, ip, () => {
+        try {
+          const a = s.address().address;
+          if (a && a !== "0.0.0.0" && !/^192\.0\.0\./.test(a)) found[a] = true;
+        } catch (e) {}
+        try { s.close(); } catch (e) {}
+        done();
+      });
+    } catch (e) { done(); }
+  }
+}
+// … et par ifconfig (paquet net-tools de Termux), qui voit aussi le wifi et Tailscale
+let ifconfigIps = {};
+function findIfconfigIps() {
+  execFile("ifconfig", [], { timeout: 4000 }, (err, out) => {
+    const found = {};
+    String(out || "").replace(/inet (?:addr:)?(\d+\.\d+\.\d+\.\d+)/g, (m, ip) => {
+      if (!/^(127\.|192\.0\.0\.|0\.)/.test(ip)) found[ip] = true;
+      return m;
+    });
+    ifconfigIps = found;
+  });
+}
+if (MOBILE) {
+  findRouteIps(); findIfconfigIps();
+  setInterval(() => { findRouteIps(); findIfconfigIps(); }, 15000);
+}
+function interfaces() {
+  try { return os.networkInterfaces(); } catch (e) { return {}; }
+}
+
 function addresses() {
   const list = [];
-  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
+  const ifs = interfaces();
+  const known = new Set(Object.values(ifs).flatMap(a => (a || []).map(x => x.address)));
+  const extra = [...new Set(Object.keys(routeIps).concat(Object.keys(ifconfigIps)))].filter(ip => !known.has(ip));
+  if (extra.length) ifs.reseau = extra.map(address => ({ family: "IPv4", internal: false, address }));
+  for (const [name, addrs] of Object.entries(ifs)) {
     for (const a of addrs || []) {
       if (a.family !== "IPv4" && a.family !== 4) continue;
       if (a.internal) continue;
       const [x, y, z] = a.address.split(".").map(Number);
       if (x === 169 && y === 254) continue;
+      if (x === 192 && y === 0 && z === 0) continue;     // Android en 4G (464XLAT) : injoignable
       if (x === 192 && y === 168 && z === 56) continue;
       const tailscale = x === 100 && y >= 64 && y <= 127;
       const wifi = /wi-?fi|wlan|wireless|wlp|wlo/i.test(name);
       // Point d'accès du PC : Windows (192.168.137.x), Linux / NetworkManager (10.42.x.x)
       const hotspot = (x === 192 && y === 168 && z === 137) || (x === 10 && y === 42);
-      const kind = tailscale ? "tailscale" : hotspot ? "hotspot" : wifi ? "wifi" : "autre";
-      const label = tailscale ? "Tailscale (4G, autre wifi)" : hotspot ? "Point d'accès du PC" : wifi ? "Wifi" : name;
+      // Téléphone connecté au partage de connexion d'un iPhone (172.20.10.x)
+      const iphone = x === 172 && y === 20 && z === 10;
+      const kind = tailscale ? "tailscale" : hotspot ? "hotspot" : iphone || wifi ? "wifi" : "autre";
+      const label = tailscale ? "Tailscale (4G, autre wifi)" : hotspot ? "Point d'accès du PC" : iphone ? "Partage de connexion de l'iPhone" : wifi ? "Wifi" : name === "reseau" ? "Réseau" : name;
       list.push({ name, ip: a.address, tailscale, hotspot, kind, label, url: "http://" + a.address + ":" + PORT });
     }
   }
@@ -203,7 +259,7 @@ const hostWaiting = [];          // commandes reçues pendant ce délai : { msg,
 
 function remoteState() {
   return { type: "state", host: !!host || !!hostGrace, hostname: os.hostname(), state, cover: coverVer ? "/cover?v=" + coverVer : "",
-    sysVolume: sysVol, sysMuted };
+    sysVolume: sysVol, sysMuted, hostKind: MOBILE ? "phone" : "pc" };   // hostKind : libellé du volume
 }
 
 function broadcast() {
@@ -453,7 +509,36 @@ function run(cmd, args) {
   return new Promise(resolve => execFile(cmd, args, { timeout: 4000 }, (err, out) => resolve(err ? null : String(out))));
 }
 
+// Android (Termux, avec l'appli Termux:API et « pkg install termux-api ») : volume de la musique.
+// Le téléphone n'a que quelques crans (15 sur l'A12) : un pas de 5 % de la télécommande avance
+// toujours d'au moins un cran ; « muet » met à 0 et le retour remet le dernier cran.
+let androidLastLevel = 0;
+async function androidVolume(cmd) {
+  const read = async () => {
+    const out = await run("termux-volume", []);
+    try {
+      const music = JSON.parse(out).find(s => s.stream === "music");
+      if (!music || !music.max_volume) return null;
+      if (music.volume > 0) androidLastLevel = music.volume;
+      return { volume: Math.round(music.volume * 100 / music.max_volume), muted: music.volume === 0, level: music.volume, max: music.max_volume };
+    } catch (e) { return null; }
+  };
+  const cur = await read();
+  if (!cur) return null;
+  const setLevel = l => run("termux-volume", ["music", String(Math.max(0, Math.min(cur.max, l)))]);
+  if (cmd.startsWith("set ")) {
+    const want = Number(cmd.slice(4));
+    let level = Math.round(want * cur.max / 100);
+    if (level === cur.level && want !== cur.volume) level += want > cur.volume ? 1 : -1;
+    await setLevel(level);
+  }
+  if (cmd === "mute") await setLevel(0);
+  if (cmd === "unmute" && cur.level === 0) await setLevel(androidLastLevel || Math.round(cur.max / 3));
+  return cmd === "get" ? cur : read();
+}
+
 async function unixVolume(cmd) {
+  if (ANDROID) return androidVolume(cmd);
   if (process.platform === "darwin") {
     if (cmd.startsWith("set ")) await run("osascript", ["-e", "set volume output volume " + Number(cmd.slice(4))]);
     if (cmd === "mute" || cmd === "unmute") await run("osascript", ["-e", "set volume " + (cmd === "mute" ? "with" : "without") + " output muted"]);
@@ -520,19 +605,99 @@ async function sendCover(res, src) {
   }
 }
 
+// ---------- Code de l'app, pour le téléphone ----------
+// Sans l'historique git, la musique téléchargée, les fichiers cachés (clés du relais…) ni les journaux
+function appSkip(rel) {
+  const parts = rel.split(/[\\/]/);
+  if (parts.some(p => p.startsWith(".") || /^(node_modules|Albums)$/i.test(p))) return true;
+  return /\.(mp3|flac|m4a|ogg|opus|wav|aac|webm|zip|part|log)$/i.test(rel) || /^(Thumbs\.db|desktop\.ini)$/i.test(parts[parts.length - 1]);
+}
+async function appManifest() {
+  const out = {};
+  async function walk(dir, pre) {
+    for (const d of await fs.promises.readdir(dir, { withFileTypes: true })) {
+      const rel = pre + d.name;
+      if (appSkip(rel)) continue;
+      if (d.isDirectory()) await walk(path.join(dir, d.name), rel + "/");
+      else if (d.isFile()) {
+        const st = await fs.promises.stat(path.join(dir, d.name));
+        out[rel] = st.size + ":" + Math.round(st.mtimeMs);
+      }
+    }
+  }
+  await walk(APP, "");
+  return out;
+}
+
 // ---------- Serveur HTTP ----------
 
 const PUBLIC = path.join(HERE, "public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".json": "application/json" };
 
+// Téléphone (--mobile) : conductor. lui-même, sa copie de datastorage, l'envoi depuis le PC
+const phone = MOBILE ? require("./mobile.js")({ APP, ROOT, HERE, getPin: () => PIN, log }) : null;
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
+  if (phone) {
+    // Écran de démarrage de conductor. sur le téléphone : adresse et code de la télécommande
+    if (url.pathname === "/api/info") {
+      const ip = (req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+      if (ip !== "127.0.0.1" && ip !== "::1") { res.writeHead(403); res.end(); return; }
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(relayInfo()));
+      return;
+    }
+    if (phone.handle(req, res, url)) return;
+  }
   if (url.pathname === "/cover") {
     // Jeton du téléphone exigé (passé dans l'adresse : une <img> n'envoie pas d'en-tête)
     if (!tokens[url.searchParams.get("t") || ""]) { res.writeHead(403); res.end(); return; }
     const a = url.searchParams.get("a");
     sendCover(res, a ? queueCovers.get(a) || searchCovers.get(a) || "" : coverSrc);
+    return;
+  }
+  // Installation de conductor. sur le téléphone (Termux) : curl -fsSL http://PC:8765/mobile/install.sh | bash
+  if (url.pathname === "/mobile/install.sh") {
+    fs.readFile(path.join(APP, "tools", "mobile", "install.sh"), "utf8", (err, text) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      const host = String(req.headers.host || "").replace(/[^a-z0-9.:\[\]-]/gi, "");
+      res.writeHead(200, { "Content-Type": "text/x-shellscript; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(text.replace(/__SRC__/g, "http://" + host).replace(/\r\n/g, "\n"));
+      log("installation demandée par le téléphone (" + (req.socket.remoteAddress || "").replace(/^::ffff:/, "") + ")");
+    });
+    return;
+  }
+  // Code de l'app pour le téléphone (« Envoyer vers le téléphone » : le téléphone vient le chercher ici)
+  if (url.pathname === "/mobile/app-manifest") {
+    appManifest().then(files => {
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ files }));
+    }, () => { res.writeHead(500); res.end(); });
+    return;
+  }
+  if (url.pathname.startsWith("/mobile/app/")) {
+    let rel = "";
+    try { rel = decodeURIComponent(url.pathname.slice(12)); } catch (e) {}
+    const full = path.resolve(APP, rel);
+    if (!rel || !full.startsWith(APP + path.sep) || appSkip(rel)) { res.writeHead(404); res.end(); return; }
+    fs.readFile(full, (err, data) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { "Content-Type": "application/octet-stream", "Cache-Control": "no-store" });
+      res.end(data);
+    });
+    return;
+  }
+  const MOBILE_FILES = ["relay.js", "mobile.js", "public/index.html", "public/icon.svg", "public/manifest.webmanifest"];
+  if (url.pathname.startsWith("/mobile/files/")) {
+    const rel = url.pathname.slice(14);
+    if (!MOBILE_FILES.includes(rel)) { res.writeHead(404); res.end(); return; }
+    fs.readFile(path.join(HERE, rel), (err, data) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { "Content-Type": "application/octet-stream", "Cache-Control": "no-store" });
+      res.end(data);
+    });
     return;
   }
   // Fichier commun avec la page collection du PC : tris et filtres
@@ -598,11 +763,16 @@ server.on("error", e => {
 
 server.listen(PORT, "0.0.0.0", () => {
   out("");
-  out("  conductor. — télécommande");
+  out(MOBILE ? "  conductor. — sur le téléphone" : "  conductor. — télécommande");
   out("");
+  if (MOBILE) {
+    out("  conductor. : http://127.0.0.1:" + PORT + "/app/   (Chrome, sur ce téléphone)");
+    out("  Données : " + phone.DATA);
+    out("");
+  }
   out("  Code d'appairage : " + PIN.split("").join(" ") + "   (ou le QR code : conductor. → icône téléphone du pied de page)");
   out("");
-  out("  Sur le téléphone, ouvrez :");
+  out(MOBILE ? "  Télécommande, sur l'iPhone, ouvrez :" : "  Sur le téléphone, ouvrez :");
   const list = addresses();
   if (!list.length) out("    (aucun réseau : connectez le PC à un wifi, un partage de connexion ou Tailscale)");
   list.forEach(a => out("    " + a.url.padEnd(30) + a.label));

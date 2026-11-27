@@ -13,7 +13,8 @@
 
 (function () {
   if (window.top !== window || typeof Playback === "undefined" || !("WebSocket" in window)) return;
-  const PORT = 8765;
+  // Sur le téléphone (A12), conductor. est servi par le relais lui-même : même port que la page
+  const PORT = typeof PhoneDir !== "undefined" && PhoneDir.likely && location.port ? Number(location.port) : 8765;
   const VOL_KEY = "conductor01.volume";
 
   let ws = null, wait = 1500, timer = 0, lastPin = "", lastRemotes = 0;
@@ -513,7 +514,7 @@
     const d = e.data;
     if (d && d.conductor && d.type === "cmd" && d.name === "remotePanel") openPanel();
   });
-  window.RemotePanel = { open: openPanel };
+  window.RemotePanel = { open: openPanel, info: () => info };   // info : adresses du PC (js/phone-sync.js)
 
   connect();
 })();

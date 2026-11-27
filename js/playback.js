@@ -335,6 +335,7 @@
     fullscreen: () => fsOpen(!fsIsOpen()),
     archive: () => { if (typeof Archive !== "undefined") Archive.run(); },
     driveSync: () => { if (typeof DriveSync !== "undefined") DriveSync.open(); },
+    phoneSync: () => { if (typeof PhoneSync !== "undefined") PhoneSync.open(); },
     // Stockage local (js/sdcard.js) : demandes de la page audio-files
     "sd:add": () => { if (typeof SD !== "undefined") SD.add(); },
     "sd:rescan": id => { if (typeof SD !== "undefined") SD.rescan(id); },
@@ -2085,8 +2086,10 @@
 
   // Après un clic sur le mini-lecteur, le clavier revient à la page (raccourcis)
   let refocusAt = 0;
-  document.addEventListener("click", () => {
+  document.addEventListener("click", e => {
     if (fsIsOpen()) return;   // plein écran : le clavier reste ici
+    // Fenêtre de l'enveloppe (Écouter dehors, Sauvegarde Drive, Télécommande…) ou champ de saisie : le clavier y reste
+    if (e.target && e.target.closest && e.target.closest("dialog[open], input, textarea, select, [contenteditable]")) return;
     const f = frame();
     if (f) setTimeout(() => { refocusAt = Date.now(); try { f.contentWindow.focus(); } catch (e) {} }, 0);
   });

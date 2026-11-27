@@ -25,12 +25,14 @@ Aucun serveur en ligne, aucun abonnement, rien de payant.
 | **Termux** (via F-Droid) | Samsung A12 | Terminal Linux sur Android |
 | **Navidrome** (+ ffmpeg, taglib) | A12, dans Termux | Sert vos MP3/FLAC en wifi ou par câble USB (titres, pochettes, paroles, flux audio) |
 | **Node.js** (facultatif) | PC | Fait tourner le relais de la télécommande (`tools/remote`) |
-| **Tailscale** (facultatif) | PC + téléphone qui pilote | Relie le téléphone au PC en 4G ou sur un autre wifi (télécommande ; a besoin d'internet, sinon point d'accès du PC : `tools/remote/point-acces.bat`) |
-| **Termux:Widget** (facultatif) | A12 | Bouton d'accueil qui lance Navidrome et le serveur d'envoi |
+| **Tailscale** (facultatif) | PC + téléphone qui pilote (+ A12 pour écouter dehors) | Relie le téléphone au PC en 4G ou sur un autre wifi (télécommande ; a besoin d'internet, sinon point d'accès du PC : `tools/remote/point-acces.bat`) ; dehors, relie l'iPhone à l'A12 |
+| **Termux:Widget** (facultatif) | A12 | Boutons d'accueil : Navidrome et le serveur d'envoi (conductor), ou conductor. sur le téléphone (conductor-dehors) |
 | **openssh** (`sshd`) | A12, dans Termux | Reçoit les fichiers envoyés par WinSCP |
 | **WinSCP** (facultatif) | PC | Envoie des dossiers d'albums vers le téléphone (SFTP, par le câble USB) ; Linux : gestionnaire de fichiers en `sftp://` |
 | **yt-dlp + ffmpeg** (facultatif) | PC | Téléchargent les albums depuis YouTube (`tools/telecharger_albums.ps1`) |
 | **TagScanner** (facultatif) | PC | Corrige les tags de tout un album d'un coup avant l'envoi ; Linux : Kid3 |
+| **Android SDK Platform-Tools** (une fois) | PC | `adb`, pour lever la limite d'Android qui coupe Termux (écouter dehors, `docs/ecouter-dehors.md`) |
+| **Termux:API** (facultatif) | A12 | Volume de l'A12 depuis la télécommande, quand conductor. tourne sur le téléphone |
 | **Google Drive pour ordinateur** (facultatif) | PC | Fait du Drive un dossier du PC : conductor. y tient une copie de `datastorage` (gratuit jusqu'à 15 Go ; `docs/sauvegarde-drive.md`) |
 
 Pour le site lui-même, rien d'autre à installer sur le PC. Sous Linux : `docs/linux.md`. Parcours complet d'un nouvel album : `docs/youtube-a-conductor.md`.

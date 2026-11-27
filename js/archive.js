@@ -286,5 +286,5 @@ const Archive = (function () {
     }
   }
 
-  return { run, buildZip, crc32 };
+  return { run, buildZip, crc32, appFolder };   // appFolder : aussi pour l'envoi vers le téléphone (js/phone-sync.js)
 })();
