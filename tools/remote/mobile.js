@@ -28,6 +28,9 @@ module.exports = function mobile({ APP, ROOT, HERE, getPin, log }) {
   const BASE_FILE = path.join(ROOT, ".sync-base-collection.js");
   // Fichiers refaits à chaque enregistrement à partir de la collection : jamais « changés ici »
   const GENERATED = /^(collection\.(js|prev\.js|csv)|backups\/.*|journal-entries\/.*)$/;
+  // Collection du téléphone telle que le PC l'a lue à sa dernière synchro : en reprenant la
+  // collection renvoyée par le PC, la page du téléphone réapplique ce qu'elle a fait depuis
+  const PULLED_FILE = path.join(ROOT, ".sync-pulled-collection.js");
   // Change à chaque collection reçue du PC : la page du téléphone la recharge alors
   let stamp = Date.now();
   try { fs.mkdirSync(DATA, { recursive: true }); } catch (e) {}
@@ -129,6 +132,10 @@ module.exports = function mobile({ APP, ROOT, HERE, getPin, log }) {
     try {
       if (route === "/api/ping") return json(res, 200, { ok: true, mobile: true });
       if (route === "/api/sync-stamp") return json(res, 200, { stamp });
+      if (route === "/api/sync-pulled") {
+        const t = await fs.promises.readFile(PULLED_FILE, "utf8").catch(() => null);
+        return json(res, 200, { text: t });
+      }
       if (route === "/api/settings") {
         let s = null;
         try { s = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8")); } catch (e) {}
@@ -257,6 +264,7 @@ module.exports = function mobile({ APP, ROOT, HERE, getPin, log }) {
       if (route === "/api/sync/changes") {
         const read = f => fs.promises.readFile(f, "utf8").catch(() => null);
         const out = { base: await read(BASE_FILE), current: await read(path.join(DATA, "collection.js")), files: [] };
+        if (out.current != null) await writeFile(PULLED_FILE, out.current);
         const known = sync.files.data;
         async function walk(dir, pre) {
           const items = await fs.promises.readdir(dir, { withFileTypes: true }).catch(() => []);
@@ -273,6 +281,31 @@ module.exports = function mobile({ APP, ROOT, HERE, getPin, log }) {
         }
         await walk(DATA, "");
         return reply(200, out);
+      }
+      // Léger, pour le PC toutes les 30 s : quelque chose a-t-il changé ici depuis son dernier envoi ?
+      if (route === "/api/sync/status") {
+        const known = sync.files.data;
+        const st = await fs.promises.stat(path.join(DATA, "collection.js")).catch(() => null);
+        const k = known["collection.js"];
+        let files = 0;
+        for (const d of ["lyrics", "lyrics-synced", "covers"]) {
+          const items = await fs.promises.readdir(path.join(DATA, d), { withFileTypes: true }).catch(() => []);
+          for (const it of items) {
+            if (it.isDirectory()) {
+              const sub = await fs.promises.readdir(path.join(DATA, d, it.name)).catch(() => []);
+              for (const n of sub) {
+                const s2 = await fs.promises.stat(path.join(DATA, d, it.name, n)).catch(() => null);
+                const kk = known[d + "/" + it.name + "/" + n];
+                if (s2 && (!kk || Math.round(s2.mtimeMs) !== kk.mtime)) files++;
+              }
+              continue;
+            }
+            const s1 = await fs.promises.stat(path.join(DATA, d, it.name)).catch(() => null);
+            const kk = known[d + "/" + it.name];
+            if (s1 && (!kk || Math.round(s1.mtimeMs) !== kk.mtime)) files++;
+          }
+        }
+        return reply(200, { collection: !!st && (!k || Math.round(st.mtimeMs) !== k.mtime), files });
       }
       if (route === "/api/sync/pull-file") {
         const full = safe(DATA, url.searchParams.get("p") || "");

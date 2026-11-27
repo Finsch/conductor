@@ -143,6 +143,12 @@ le réseau, tant que les deux ont internet.
    sur la page ; ensuite la télécommande fait tout).
 5. Sur l'iPhone, Safari : `http://100.x.x.x:8765` (adresse Tailscale de l'A12 ; elle figure aussi sur l'écran
    de conductor., ligne « Sinon : … ») → code affiché sur l'A12. Ajoutez la page à l'écran d'accueil.
+   **Tailscale pour ouvrir, réseau local pour durer** : l'adresse `100.x` ne change pas (marque-page, code
+   gardé). Une fois ouverte, la télécommande essaie en douce l'adresse locale de l'A12 sur le partage de
+   l'iPhone et bascule dessus dès qu'elle répond (en haut : « via réseau local »). Elle ne dépend plus
+   d'internet : tunnels et zones blanches passent. Si le réseau local décroche, retour sur Tailscale en
+   moins de 10 s. L'adresse locale IPv6 change à chaque connexion : le QR code ne sert qu'en secours,
+   quand Tailscale ne charge pas (lancement sans réseau).
 6. Lancez un album depuis l'iPhone, ouvrez les paroles (bouton micro), éteignez l'écran de l'A12.
 7. En rentrant : laissez conductor-dehors tourner, branchez l'A12 au PC (**USB tethering**) et ouvrez
    conductor. sur le PC : la synchro se fait toute seule (partie E). Ensuite seulement, **conductor-dehors-stop**.
@@ -168,6 +174,9 @@ de l'A12 lancé (**conductor-dehors**, ou il tourne encore depuis l'installation
    puis une vingtaine de secondes après chaque enregistrement, comme la sauvegarde Google Drive.
    Si conductor. est ouvert sur l'A12 à ce moment-là, il reprend aussitôt la collection reçue.
 3. **A12 branché plus tard** : conductor. réessaie chaque minute ; la synchro part dès qu'il répond.
+   **Musique qui continue sur l'A12 une fois branché** : le PC regarde toutes les 30 s s'il y a du nouveau
+   (requête légère) et rapatrie aussitôt les nouvelles écoutes. En reprenant la collection du PC, l'A12
+   réapplique ce qu'il a fait depuis le dernier passage du PC : rien ne se perd, rien n'est compté deux fois.
 4. **Fermeture de l'onglet** : s'il reste quelque chose à écrire dans `datastorage`, à envoyer à l'A12
    ou au Google Drive, Chrome demande confirmation (« Quitter le site ? ») et l'envoi part tout de suite.
    Restez sur la page quelques secondes : « Tout est synchronisé : vous pouvez fermer l'onglet ».
@@ -177,6 +186,18 @@ la dernière synchro et ce qui a été reçu.
 
 > Si `datastorage` n'est pas encore autorisé sur le PC à l'ouverture, la fusion se fait quand même ;
 > les paroles et pochettes de l'A12 et l'envoi vers l'A12 suivent dès l'autorisation (premier clic).
+
+---
+
+## F. Chez vous : un seul bouton
+
+**conductor-dehors** lance aussi tout ce que lance le bouton **conductor** : Navidrome et le serveur SSH
+(port 8022, pour envoyer de la musique avec WinSCP). Vous pouvez donc l'utiliser pour les sessions sur
+le PC : le PC joue les fichiers du téléphone comme d'habitude, et en plus la synchro A12 ↔ PC est active.
+Chrome sur l'A12 ne sert pas pendant une session sur le PC (fermez-le si vous voulez ; le serveur et Navidrome
+continuent tant que la fenêtre Termux est ouverte). Ne lancez pas la lecture sur les deux à la fois ;
+la télécommande de l'iPhone pilote celui dont vous ouvrez l'adresse (pour une session PC : l'adresse du PC).
+**conductor-dehors-stop** arrête tout (Navidrome, serveur de conductor., serveur SSH).
 
 ---
 

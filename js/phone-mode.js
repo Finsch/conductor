@@ -120,9 +120,16 @@ const PhoneMode = (function () {
       try {
         const { stamp } = await (await fetch("/api/sync-stamp", { cache: "no-store" })).json();
         if (last !== null && stamp !== last) {
-          const text = await (await fetch("/datastorage/collection.js?t=" + stamp, { cache: "no-store" })).text();
-          const data = JSON.parse(text.replace(/^[\s\S]*?window\.CONDUCTOR_DATA\s*=\s*/, "").replace(/;\s*$/, ""));
-          if (Store.adoptData(data)) window.CONDUCTOR_DATA = data;
+          const parse = t => t ? JSON.parse(t.replace(/^[\s\S]*?window\.CONDUCTOR_DATA\s*=\s*/, "").replace(/;\s*$/, "")) : null;
+          // Ce qu'il y a ici maintenant, et ce que le PC a lu à son passage : la différence a été
+          // faite ici depuis (écoute finie, temps d'écoute…) et doit survivre à la reprise
+          const mine = { albums: Store.raw(), notes: Store.notes(), listening: Store.listening(), bacs: Store.bacs() };
+          const pulled = parse((await (await fetch("/api/sync-pulled", { cache: "no-store" })).json()).text);
+          const data = parse(await (await fetch("/datastorage/collection.js?t=" + stamp, { cache: "no-store" })).text());
+          if (Store.adoptData(data)) {
+            window.CONDUCTOR_DATA = data;
+            if (pulled) Store.mergePhone(pulled, mine);   // réapplique ce qui a été fait ici depuis
+          }
         }
         last = stamp;
       } catch (e) {}

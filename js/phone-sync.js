@@ -372,6 +372,16 @@ const PhoneSync = (function () {
       if (syncing || !conf().token) return;
       if (!reachable || pending) syncAll();
     }, 60000);
+    // A12 branché et qui continue à jouer : du nouveau là-bas ? (requête légère toutes les 30 s)
+    setInterval(async () => {
+      const c = conf();
+      if (syncing || !c.token || !reachable) return;
+      try {
+        const r = await req("GET", "/api/sync/status", null, c.token, 8000);
+        if (r.status === 200 && (r.json.collection || r.json.files)) syncAll();
+        else if (r.status !== 200 && r.status !== 404) reachable = false;
+      } catch (e) { reachable = false; }
+    }, 30000);
     // datastorage autorisé après coup : on termine l'échange
     let wasReady = false;
     setInterval(() => {

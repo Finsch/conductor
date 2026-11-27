@@ -6207,6 +6207,18 @@ body.has-fs .mq {
 
 /* ---------- Manuels (manuals.html, manual.html) ---------- */
 
+/* Sections de la page des manuels : quick guide, guides complets */
+.mn-section {
+  margin: 40px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.mn-section + .mn-cards { margin-top: 14px; }
+
 .mn-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -9070,3 +9082,12 @@ a.wr-rec:hover {
 }
 
 .ps-toast[hidden] { display: none; }
+
+/* Icône dans le texte d'un manuel (« l'icône … en bas de page ») */
+.mn-inline-icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin: 0 1px;
+  vertical-align: -0.2em;
+}

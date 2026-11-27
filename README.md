@@ -179,7 +179,7 @@ conductor. also runs **on the Android phone** (an A12 here), without the PC: Nav
 - **One-time Android settings**: Android 12+ kills Termux's background programs (the "phantom process killer"): lifted once from the PC with `adb`; battery set to *Unrestricted* for Chrome, Termux and Tailscale; Tailscale with no exit node, without Tailscale DNS, *Always-on VPN*.
 - **Back home, sync** — automatic as soon as the phone answers the PC (USB tethering or the same Wi-Fi): when conductor. opens on the PC, what was done on the phone comes back **first** (listens without duplicates, listening time per day, thoughts, journal notes, ★ and other edited fields, bacs, added albums, new lyrics and covers), merged field by field so changes made on the PC meanwhile are kept. The phone's server keeps the collection as the PC last sent it (`~/conductor/.sync-base-collection.js`), so the PC knows exactly what changed outside. Then `datastorage` goes back to the phone as it changes (about 20 s after each save, like the Drive backup); conductor. open on the phone picks up the new collection at once. Closing the PC tab while something isn't written to `datastorage`, the phone or Google Drive yet: Chrome asks for confirmation and the sync starts right away. Outside, everything is saved on the phone only (no Drive, no internet needed).
 
-Full setup guide with every pitfall met along the way (PC address, Windows firewall, `.\adb` in PowerShell, `unauthorized`, Android killing Termux, Tailscale cutting the phone's internet, `192.0.0.4`…): `docs/ecouter-dehors.md`, also in the app's manuals.
+Everyday steps in short (update the phone, bring its data back, start outside): `docs/quick-guides.md`, also the *quick guide* section at the top of the app's manuals. Full setup guide with every pitfall met along the way (PC address, Windows firewall, `.\adb` in PowerShell, `unauthorized`, Android killing Termux, Tailscale cutting the phone's internet, `192.0.0.4`…): `docs/ecouter-dehors.md`, also in the app's manuals.
 
 ### Journal
 
@@ -319,7 +319,7 @@ conductor/
 │   │                       remote/ (phone remote control: relay.js, start-remote.bat / .sh, point-acces.bat / .sh, public/ page;
 │   │                       mobile.js: phone mode of the relay, for conductor. on the A12),
 │   │                       mobile/install.sh (installs conductor. in Termux, served by the PC's relay)
-│   └── docs/               navidrome-man.md, telecommande.md, daily-tel-usb.md, linux.md, youtube-a-conductor.md, calage-paroles.md, tier-guide.md, sauvegarde-drive.md, ecouter-dehors.md, toolkit.md
+│   └── docs/               navidrome-man.md, telecommande.md, daily-tel-usb.md, linux.md, youtube-a-conductor.md, calage-paroles.md, tier-guide.md, sauvegarde-drive.md, ecouter-dehors.md, quick-guides.md, toolkit.md
 └── datastorage/            your data, outside the repo
     ├── collection.js       collection, notes, listening time
     ├── collection.prev.js  previous version (safety net)
@@ -357,6 +357,7 @@ Keep both folders side by side: the app reads and writes `../datastorage/`.
 | `docs/youtube-a-conductor.md` | The full path for a new album: YouTube → yt-dlp (`tools/telecharger_albums.ps1`) → **TagScanner** (fix tags) → WinSCP → Navidrome → USB cable → conductor. |
 | `docs/calage-paroles.md` | Syncing lyrics by hand for the karaoke, step by step |
 | `docs/tier-guide.md` | What S / A / B tiers mean |
+| `docs/quick-guides.md` | Quick guide for the A12: updating the phone (PC → A12, from plugging the cable), bringing its data back (A12 → PC, from scratch), starting conductor. on the A12 with the iPhone remote — also at the top of the app's manuals |
 | `docs/ecouter-dehors.md` | Listening on the A12 without the PC, controlled from the iPhone: install from the PC, pairing, sending, Android settings (adb, phantom process killer, battery), Tailscale, outside routine, and a troubleshooting table of every issue met |
 | `docs/sauvegarde-drive.md` | Setting up the Google Drive backup: Google Drive for desktop, choosing the folder, daily use, restoring |
 | `docs/toolkit.md` | Services used, costs |

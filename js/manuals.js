@@ -3,9 +3,151 @@
 // Chaque guide : des parties, chaque partie des étapes numérotées.
 // Étape : { title, body (HTML), code (commande à copier), choices (variantes
 // au choix : [{ label, body }]), tip (encadré conseil) }.
+// quick: true → section « quick guide » en tête de la liste (gestes courants, version courte).
 // Les étapes faites se cochent ; c'est gardé dans le navigateur.
 
 const MANUALS = [
+
+  // ===================================================================
+  // Quick guide : les trois gestes courants d'« écouter dehors », en version courte
+  {
+    id: "quick-dehors",
+    quick: true,
+    title: "conductor-noPC : l'A12 et l'iPhone, sans le PC",
+    short: "Dehors : la musique sur l'A12 (écouteurs), l'iPhone pilote. Partage de connexion, conductor-dehors, Commencer, télécommande.",
+    icon: "remote",
+    time: "1 min",
+    intro: "Pour écouter sur l'A12 en pilotant depuis l'iPhone, sans le PC. Tout s'enregistre sur l'A12 ; de retour, guide « Rapatrier les données de l'A12 ». L'A12 doit être installé et à jour (« Mettre à jour le code et tester sur l'A12 »).",
+    parts: [
+      {
+        title: "Réseau",
+        steps: [
+          {
+            title: "A12 sur le partage de l'iPhone",
+            body: "<p>iPhone : <b>Réglages → Partage de connexion → Autoriser d'autres utilisateurs</b>. A12 : <b>Wi-Fi</b> → le réseau de l'iPhone, <b>données mobiles de l'A12 coupées</b>.</p>",
+            tip: "Le lien A12 ↔ iPhone reste local : il tient dans les tunnels et ne consomme presque pas de données. Tailscale actif ou pas : la télécommande prend l'adresse qui répond."
+          }
+        ]
+      },
+      {
+        title: "Écouter",
+        steps: [
+          {
+            title: "Lancer conductor. sur l'A12",
+            body: "<p>Écouteurs branchés → widget <b>conductor-dehors</b>. Laissez la fenêtre Termux ouverte, revenez à Chrome : « Navidrome : prêt » → <b>Commencer</b>.</p>"
+          },
+          {
+            title: "Télécommande sur l'iPhone",
+            body: "<p>Scannez le QR code de l'écran de l'A12 avec l'appareil photo (ou ouvrez l'adresse affichée : <code>172.20.10.x:8765</code>, <code>[2a04:…]:8765</code> si le partage de l'iPhone est en IPv6, ou <code>100.x.x.x:8765</code> pour Tailscale), puis le code.</p>",
+            tip: "Mettez en marque-page l'adresse Tailscale (<code>100.x</code>) : elle ne change pas, et la télécommande bascule seule sur le réseau local de l'iPhone dès qu'il répond (« via réseau local » en haut). Elle tient alors dans les tunnels, sans internet. L'adresse IPv6, elle, change à chaque connexion : QR code seulement en secours, quand Tailscale ne charge pas."
+          },
+          {
+            title: "Piloter",
+            body: "<p>Lancez un album, paroles avec le bouton micro, volume de l'A12 avec la réglette « A12 ». L'écran de l'A12 peut s'éteindre. Et voilà : bonne écoute dehors.</p>",
+            tip: "En rentrant : guide « Rapatrier les données de l'A12 », puis conductor-dehors-stop."
+          }
+        ]
+      }
+    ]
+  },
+
+  // ===================================================================
+  {
+    id: "quick-data-pc",
+    quick: true,
+    title: "Rapatrier les données de l'A12 (A12 → PC)",
+    short: "De retour : écoutes, temps d'écoute, thoughts, notes, paroles faits dehors reviennent sur le PC.",
+    icon: "sync",
+    time: "2 min",
+    intro: "La synchro est automatique dès que l'A12 répond au PC ; ce guide part de zéro. L'A12 doit déjà être installé et relié au PC (guide complet « Écouter dehors avec l'A12 »).",
+    parts: [
+      {
+        title: "Relier",
+        steps: [
+          {
+            title: "Serveur de l'A12 lancé",
+            body: "<p>Sur l'A12 : <b>conductor-dehors</b> (ou laissez-le tourner en rentrant). La fenêtre Termux reste ouverte.</p>"
+          },
+          {
+            title: "Câble et modem USB",
+            body: "<p>Branchez l'A12 au PC → <b>USB tethering</b> activé (ou les deux sur le même wifi).</p>"
+          }
+        ]
+      },
+      {
+        title: "Synchroniser",
+        steps: [
+          {
+            title: "Ouvrir conductor. sur le PC",
+            body: "<p>Ouvrez conductor. (ou actualisez avec <code>Ctrl + F5</code>). Avant tout le reste, ce qui a été fait sur l'A12 revient : un message en bas à droite le résume (« A12 → PC : 3 écoutes, 1 h 42 d'écoute… »).</p>",
+            tip: "Bandeau « Autoriser l'accès » : cliquez-le (ou n'importe où) ; les paroles et pochettes de l'A12 suivent alors."
+          },
+          {
+            title: "Vérifier",
+            body: "<p>Ouvrez la fenêtre <b>Écouter dehors (A12)</b> avec l'icône <svg class=\"mn-inline-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"2.5\" width=\"10\" height=\"19\" rx=\"2\"/><path d=\"M9 18.5h2\"/><path d=\"M15 12h6.5M19 9.5l2.5 2.5-2.5 2.5\"/></svg> <b>téléphone avec une flèche</b> en bas de page : « A12 connecté · dernière synchro : à l'instant · reçu : … ». Sinon : <b>Synchroniser maintenant</b>.</p>",
+            tip: "« A12 injoignable » : USB tethering activé ? conductor-dehors lancé ? Le PC réessaie aussi tout seul chaque minute."
+          },
+          {
+            title: "Terminer",
+            body: "<p>Avant de fermer l'onglet du PC : si Chrome demande « Quitter le site ? », restez quelques secondes jusqu'à « Tout est synchronisé ». Puis, sur l'A12, <b>conductor-dehors-stop</b>.</p>"
+          }
+        ]
+      }
+    ]
+  },
+
+  // ===================================================================
+  {
+    id: "quick-code-a12",
+    quick: true,
+    title: "Mettre à jour le code et tester sur l'A12",
+    short: "Après une mise à jour de conductor. : le nouveau code sur l'A12 avec le PC, puis l'essai dehors.",
+    icon: "phoneOut",
+    time: "5 min",
+    intro: "Quand conductor. a changé sur le PC, l'A12 doit recevoir le nouveau code, puis on vérifie que tout marche sans le PC. Première installation : guide complet « Écouter dehors avec l'A12 ».",
+    parts: [
+      {
+        title: "Mettre l'A12 à jour, avec le PC",
+        steps: [
+          {
+            title: "Câble et modem USB",
+            body: "<p>Branchez l'A12 au PC et activez le modem USB : <b>Settings → Connections → Mobile Hotspot and Tethering → USB tethering</b>.</p>"
+          },
+          {
+            title: "Redémarrer le relais du PC",
+            body: "<p>Sur le PC, ouvrez la fenêtre télécommande avec l'icône <svg class=\"mn-inline-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"7\" y=\"2.5\" width=\"10\" height=\"19\" rx=\"2.2\"/><circle cx=\"12\" cy=\"9\" r=\"2.4\"/><path d=\"M10 15h4M10 18h4\"/></svg> <b>télécommande</b> en bas de page → <b>Arrêter</b> → <b>Démarrer la télécommande</b>.</p>"
+          },
+          {
+            title: "Installer sur l'A12",
+            body: "<p>Sur l'A12, lancez <b>conductor-dehors</b>, puis ouvrez une <b>nouvelle session Termux</b> (glisser depuis le bord gauche → <b>New session</b>) et tapez la commande de la fenêtre <b>Écouter dehors (A12)</b> (icône <svg class=\"mn-inline-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"2.5\" width=\"10\" height=\"19\" rx=\"2\"/><path d=\"M9 18.5h2\"/><path d=\"M15 12h6.5M19 9.5l2.5 2.5-2.5 2.5\"/></svg> <b>téléphone avec une flèche</b>, étape 1), avec l'adresse qu'elle affiche :</p>",
+            code: "curl -fsSL http://192.168.36.113:8765/mobile/install.sh | bash"
+          },
+          {
+            title: "Fermer les sessions Termux",
+            body: "<p>Une fois « Installé. Le serveur tourne. » affiché, fermez les sessions Termux (<code>exit</code>, ou <b>conductor-dehors-stop</b>).</p>",
+            tip: "Pour envoyer aussi datastorage et la connexion Navidrome : fenêtre Écouter dehors (A12) → Synchroniser maintenant."
+          }
+        ]
+      },
+      {
+        title: "Faire le test",
+        steps: [
+          {
+            title: "Débrancher",
+            body: "<p>Débranchez le câble et désactivez le modem USB.</p>"
+          },
+          {
+            title: "A12 sur le wifi de l'iPhone",
+            body: "<p>Connectez l'A12 au wifi de l'iPhone (partage de connexion), <b>données mobiles de l'A12 coupées</b>, Tailscale coupé ou pas.</p>"
+          },
+          {
+            title: "Lancer et écouter",
+            body: "<p>Lancez <b>conductor-dehors</b>, <b>Commencer</b>, scannez le QR code avec l'iPhone… et voilà : bonne écoute dehors.</p>"
+          }
+        ]
+      }
+    ]
+  },
 
   // ===================================================================
   {
@@ -276,7 +418,7 @@ const MANUALS = [
           },
           {
             title: "Lancer le serveur",
-            body: "<p>Dans Termux. Rien ne s'affiche : il tourne en arrière-plan. Navidrome peut tourner en même temps : lancez <code>sshd</code> avant, ou ouvrez une nouvelle session Termux (glisser depuis le bord gauche → <b>New session</b>).</p><p>Avec le widget <b>conductor</b> (guide « Écouter les fichiers du téléphone », étape 8), c'est déjà fait.</p>",
+            body: "<p>Dans Termux. Rien ne s'affiche : il tourne en arrière-plan. Navidrome peut tourner en même temps : lancez <code>sshd</code> avant, ou ouvrez une nouvelle session Termux (glisser depuis le bord gauche → <b>New session</b>).</p><p>Avec le widget <b>conductor</b> (guide « Écouter les fichiers du téléphone », étape 8) ou <b>conductor-dehors</b>, c'est déjà fait.</p>",
             code: "sshd"
           },
           {
@@ -446,7 +588,7 @@ const MANUALS = [
         steps: [
           {
             title: "Gestionnaire de fichiers en sftp://",
-            body: "<p>Le téléphone fait tourner <code>sshd</code> (widget <b>conductor</b>). Pas besoin de WinSCP : Fichiers / Nautilus → <b>Autres emplacements</b> → <b>Connexion à un serveur</b> (Dolphin : barre d'adresse), avec l'adresse du jour et l'utilisateur de <code>whoami</code>. Glissez vos dossiers d'albums.</p>",
+            body: "<p>Le téléphone fait tourner <code>sshd</code> (widget <b>conductor</b> ou <b>conductor-dehors</b>). Pas besoin de WinSCP : Fichiers / Nautilus → <b>Autres emplacements</b> → <b>Connexion à un serveur</b> (Dolphin : barre d'adresse), avec l'adresse du jour et l'utilisateur de <code>whoami</code>. Glissez vos dossiers d'albums.</p>",
             code: "sftp://u0_a123@192.168.36.250:8022/storage/emulated/0/Music",
             tip: "Aussi : FileZilla (hôte <code>sftp://adresse</code>, port 8022), ou en terminal <code>scp -P 8022 -r \"Albums/Artiste - Album (1971)\" u0_a123@adresse:/storage/emulated/0/Music/</code>."
           }
@@ -790,7 +932,7 @@ const MANUALS = [
           {
             title: "A12 → PC à l'ouverture",
             body: "<p>A12 relié au PC (câble + <b>USB tethering</b>, ou même wifi) et son serveur lancé : à l'ouverture de conductor. sur le PC, ce qui a été fait sur l'A12 revient d'abord, avant tout le reste — écoutes (sans doublon), temps d'écoute, thoughts, notes du journal, ★, bacs, albums ajoutés, paroles et pochettes. Un message en bas à droite le résume.</p>",
-            tip: "La fusion se fait champ par champ : ce qui a changé sur le PC entre-temps est gardé. A12 branché plus tard : conductor. réessaie chaque minute."
+            tip: "La fusion se fait champ par champ : ce qui a changé sur le PC entre-temps est gardé. A12 branché plus tard : conductor. réessaie chaque minute. Musique qui continue sur l'A12 branché : le PC rapatrie les nouvelles écoutes toutes les 30 s."
           },
           {
             title: "PC → A12 au fil de l'eau",

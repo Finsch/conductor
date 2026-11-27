@@ -101,20 +101,64 @@ function findRouteIps() {
   }
 }
 // … et par ifconfig (paquet net-tools de Termux), qui voit aussi le wifi et Tailscale
-let ifconfigIps = {};
+let ifconfigIps = {};   // { ip: interface } (wlan0 : wifi, rndis0 : câble USB…)
+let ifconfigIps6 = {};  // { ipv6: interface } du wifi
 function findIfconfigIps() {
   execFile("ifconfig", [], { timeout: 4000 }, (err, out) => {
-    const found = {};
-    String(out || "").replace(/inet (?:addr:)?(\d+\.\d+\.\d+\.\d+)/g, (m, ip) => {
-      if (!/^(127\.|192\.0\.0\.|0\.)/.test(ip)) found[ip] = true;
-      return m;
+    const found = {}, found6 = {};
+    let iface = "reseau";
+    String(out || "").split(/\r?\n/).forEach(line => {
+      const head = /^([A-Za-z0-9_.@-]+):?\s+(flags|Link)/.exec(line);
+      if (head) iface = head[1].replace(/:$/, "");
+      const m = /inet (?:addr:)?(\d+\.\d+\.\d+\.\d+)/.exec(line);
+      if (m && !/^(127\.|192\.0\.0\.|0\.)/.test(m[1])) found[m[1]] = iface;
+      // IPv6 du wifi (partage de connexion de l'iPhone) : adresses globales seulement
+      const m6 = /inet6 (?:addr:\s*)?([0-9a-f:]+)(?:\/\d+)?/i.exec(line);
+      if (m6 && /^(wlan|wifi)/i.test(iface) && !/^(fe80|::1$|fd7a:115c)/i.test(m6[1]) && m6[1].includes(":")) found6[m6[1]] = iface;
     });
     ifconfigIps = found;
+    ifconfigIps6 = found6;
   });
 }
+// … et par Termux:API (termux-wifi-connectioninfo) : l'adresse wifi même quand Android la cache
+// (A12 sur le partage de connexion de l'iPhone, sans Tailscale)
+let wifiIps = {};
+function findWifiIp() {
+  execFile("termux-wifi-connectioninfo", [], { timeout: 5000 }, (err, out) => {
+    const found = {};
+    try {
+      const ip = JSON.parse(String(out || "{}")).ip;
+      if (ip && /^\d+\.\d+\.\d+\.\d+$/.test(ip) && ip !== "0.0.0.0") found[ip] = true;
+    } catch (e) {}
+    wifiIps = found;
+  });
+}
+// … et l'IPv6 par la route vers internet (sans rien envoyer) : Android cache aussi les adresses
+// IPv6 à ifconfig (« Limited output »). Utile quand le partage de l'iPhone ne donne que de l'IPv6.
+let routeIps6 = {};
+function findRouteIps6() {
+  const found = {};
+  const targets = ["2001:4860:4860::8888", "2606:4700:4700::1111"];
+  let left = targets.length;
+  const done = () => { if (--left === 0) routeIps6 = found; };
+  for (const ip of targets) {
+    try {
+      const s = require("dgram").createSocket("udp6");
+      s.on("error", () => { try { s.close(); } catch (e) {} done(); });
+      s.connect(53, ip, () => {
+        try {
+          const a = s.address().address;
+          if (a && a.includes(":") && !/^(fe80|::|64:ff9b|fd7a:115c)/i.test(a)) found[a] = true;   // fd7a:115c : Tailscale
+        } catch (e) {}
+        try { s.close(); } catch (e) {}
+        done();
+      });
+    } catch (e) { done(); }
+  }
+}
 if (MOBILE) {
-  findRouteIps(); findIfconfigIps();
-  setInterval(() => { findRouteIps(); findIfconfigIps(); }, 15000);
+  findRouteIps(); findIfconfigIps(); findWifiIp(); findRouteIps6();
+  setInterval(() => { findRouteIps(); findIfconfigIps(); findWifiIp(); findRouteIps6(); }, 15000);
 }
 function interfaces() {
   try { return os.networkInterfaces(); } catch (e) { return {}; }
@@ -124,8 +168,13 @@ function addresses() {
   const list = [];
   const ifs = interfaces();
   const known = new Set(Object.values(ifs).flatMap(a => (a || []).map(x => x.address)));
-  const extra = [...new Set(Object.keys(routeIps).concat(Object.keys(ifconfigIps)))].filter(ip => !known.has(ip));
-  if (extra.length) ifs.reseau = extra.map(address => ({ family: "IPv4", internal: false, address }));
+  const extra = [...new Set(Object.keys(routeIps).concat(Object.keys(ifconfigIps), Object.keys(wifiIps)))].filter(ip => !known.has(ip));
+  // Rangées par interface quand ifconfig la donne (wlan0, rndis0…), sinon « reseau » ;
+  // l'adresse lue par Termux:API est celle du wifi
+  extra.forEach(address => {
+    const name = wifiIps[address] ? "wlan" : ifconfigIps[address] || "reseau";
+    (ifs[name] = ifs[name] || []).push({ family: "IPv4", internal: false, address });
+  });
   for (const [name, addrs] of Object.entries(ifs)) {
     for (const a of addrs || []) {
       if (a.family !== "IPv4" && a.family !== 4) continue;
@@ -140,12 +189,26 @@ function addresses() {
       const hotspot = (x === 192 && y === 168 && z === 137) || (x === 10 && y === 42);
       // Téléphone connecté au partage de connexion d'un iPhone (172.20.10.x)
       const iphone = x === 172 && y === 20 && z === 10;
-      const kind = tailscale ? "tailscale" : hotspot ? "hotspot" : iphone || wifi ? "wifi" : "autre";
-      const label = tailscale ? "Tailscale (4G, autre wifi)" : hotspot ? "Point d'accès du PC" : iphone ? "Partage de connexion de l'iPhone" : wifi ? "Wifi" : name === "reseau" ? "Réseau" : name;
+      // Téléphone (--mobile) : son adresse sur le câble USB (modem USB) ne sert qu'au PC
+      const usb = MOBILE && /^(rndis|usb|ncm)/i.test(name);
+      const kind = tailscale ? "tailscale" : hotspot ? "hotspot" : iphone || wifi ? "wifi" : usb ? "usb" : "autre";
+      const label = tailscale ? "Tailscale (4G, autre wifi)" : hotspot ? "Point d'accès du PC" : iphone ? "Partage de connexion de l'iPhone"
+        : wifi ? "Wifi" : usb ? "Câble USB (PC seulement)" : name === "reseau" ? "Réseau" : name;
       list.push({ name, ip: a.address, tailscale, hotspot, kind, label, url: "http://" + a.address + ":" + PORT });
     }
   }
-  const rank = { wifi: 0, hotspot: 1, tailscale: 2, autre: 3 };
+  // Téléphone sans IPv4 sur le wifi (partage de l'iPhone en IPv6 seulement) : son adresse IPv6.
+  // L'adresse stable (dérivée de la carte wifi, « ff:fe ») d'abord ; les temporaires changent souvent.
+  if (MOBILE && !list.some(a => a.kind === "wifi")) {
+    const v6 = Object.keys(ifconfigIps6).sort((a, b) => /ff:fe/i.test(b) - /ff:fe/i.test(a));
+    v6.slice(0, 2).forEach(ip => list.push({ name: ifconfigIps6[ip], ip, tailscale: false, hotspot: false, kind: "wifi",
+      label: "Wifi (IPv6)", url: "http://[" + ip + "]:" + PORT }));
+    // Pas d'ifconfig utile : l'adresse IPv6 de sortie (le wifi de l'iPhone si les données mobiles de
+    // l'A12 sont coupées)
+    if (!v6.length) Object.keys(routeIps6).slice(0, 1).forEach(ip => list.push({ name: "reseau6", ip, tailscale: false, hotspot: false,
+      kind: "wifi", label: "Réseau (IPv6)", url: "http://[" + ip + "]:" + PORT }));
+  }
+  const rank = { wifi: 0, hotspot: 1, tailscale: 2, autre: 3, usb: 4 };
   return list.sort((a, b) => rank[a.kind] - rank[b.kind]);
 }
 
@@ -745,6 +808,17 @@ server.on("upgrade", (req, socket) => {
   }
 });
 
+// Adresses changées (nouvelle connexion au partage de l'iPhone : nouvelle IPv6, Tailscale allumé…) :
+// les télécommandes connectées reçoivent la nouvelle liste, pour pouvoir basculer dessus
+let lastAddrs = "";
+setInterval(() => {
+  const addrs = phoneAddrs();
+  const sig = JSON.stringify(addrs);
+  if (sig === lastAddrs) return;
+  lastAddrs = sig;
+  remotes.forEach(r => { if (r.authed) r.send({ type: "addrs", addrs }); });
+}, 5000);
+
 // Connexions mortes (téléphone en veille, 4G coupée…) : ping toutes les 10 s
 setInterval(() => {
   [host, ...remotes].forEach(p => {
@@ -755,13 +829,22 @@ setInterval(() => {
   });
 }, 10000);
 
+// Téléphone : à l'écoute en IPv4 et en IPv6 (« :: ») — le partage de connexion de l'iPhone ne donne
+// parfois que des adresses IPv6. Sans IPv6 sur la machine : IPv4 seulement.
+let listenHost = MOBILE ? "::" : "0.0.0.0";
 server.on("error", e => {
+  if (listenHost === "::" && /EAFNOSUPPORT|EADDRNOTAVAIL|EINVAL/.test(e.code || "")) {
+    listenHost = "0.0.0.0";
+    server.listen(PORT, listenHost, started);
+    return;
+  }
   if (e.code === "EADDRINUSE") console.error("\n  Le port " + PORT + " est déjà utilisé : le relais tourne peut-être déjà.\n");
   else console.error("\n  Erreur : " + e.message + "\n");
   process.exit(1);
 });
 
-server.listen(PORT, "0.0.0.0", () => {
+server.listen(PORT, listenHost, started);
+function started() {
   out("");
   out(MOBILE ? "  conductor. — sur le téléphone" : "  conductor. — télécommande");
   out("");
@@ -780,4 +863,4 @@ server.listen(PORT, "0.0.0.0", () => {
   out(LOG_FILE ? "  Lancé sans fenêtre : arrêt depuis conductor. (télécommande → Arrêter)." : "  Laissez cette fenêtre ouverte. Ctrl + C pour arrêter.");
   out("");
   refreshSysVolume();
-});
+}

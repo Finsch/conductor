@@ -7,7 +7,7 @@
 #   curl -fsSL http://ADRESSE-DU-PC:8765/mobile/install.sh | bash
 #
 # Installe Node.js, le serveur de conductor. (relais en mode --mobile) dans ~/conductor, et deux
-# boutons Termux:Widget : conductor-dehors (lance Navidrome, le serveur et Chrome) et
+# boutons Termux:Widget : conductor-dehors (lance Navidrome, le serveur, le serveur SSH et Chrome) et
 # conductor-dehors-stop. Le code complet de l'app et datastorage arrivent ensuite avec
 # « Envoyer vers le téléphone » depuis le PC. Relancer ce script met le serveur à jour.
 
@@ -48,6 +48,9 @@ if ! ls "$HOME/storage/shared" >/dev/null 2>&1; then
   echo "     → Files and media → Allow management of all files), puis relancez conductor-dehors."
   echo ""
 fi
+# Serveur SSH (envoi de musique depuis le PC avec WinSCP) : comme le bouton « conductor »,
+# pour n'avoir qu'un seul bouton, chez soi comme dehors
+if command -v sshd >/dev/null && ! pgrep -x sshd >/dev/null; then sshd 2>/dev/null; fi
 # Navidrome : s'il ne répond pas, le (re)lancer, après la fin d'un arrêt en cours
 if ! curl -s -o /dev/null --max-time 2 http://127.0.0.1:4533/app/; then
   for i in $(seq 1 20); do pgrep -x navidrome >/dev/null || break; sleep 0.5; done
@@ -70,6 +73,7 @@ termux-open-url "http://127.0.0.1:8765/app/conductor.html"
 echo ""
 echo "  conductor. tourne. Laissez cette fenêtre Termux ouverte (vous pouvez revenir à Chrome)."
 echo "  Code et adresse de la télécommande : sur l'écran de conductor."
+command -v sshd >/dev/null && echo "  Envoi de musique (WinSCP) : serveur SSH lancé, port 8022."
 echo "  Arrêter : bouton conductor-dehors-stop."
 echo ""
 # Rester ouvert tant que le serveur tourne
@@ -77,11 +81,11 @@ while pgrep -f "relay.js --mobile" >/dev/null; do sleep 20; done
 EOS
 cat > "$HOME/conductor/stop.sh" <<'EOS'
 #!/data/data/com.termux/files/usr/bin/bash
-pkill -f "relay.js --mobile"; pkill -x navidrome
+pkill -f "relay.js --mobile"; pkill -x navidrome; pkill -x sshd
 # Attendre la fin réelle (Navidrome ferme sa base proprement) : un relancement juste après repart de zéro
 for i in $(seq 1 20); do pgrep -x navidrome >/dev/null || pgrep -f "relay.js --mobile" >/dev/null || break; sleep 0.5; done
 termux-wake-unlock
-echo "  conductor. et Navidrome sont arrêtés."; sleep 2
+echo "  conductor., Navidrome et le serveur SSH sont arrêtés."; sleep 2
 EOS
 chmod 700 "$HOME/conductor/start.sh" "$HOME/conductor/stop.sh"
 

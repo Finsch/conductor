@@ -717,6 +717,8 @@
   // ne répond plus, on essaie les autres en parallèle (ex. icône « wifi » ouverte en 4G : bascule sur Tailscale).
   // 2) Connexion « fantôme » (réseau changé, téléphone sorti de veille) : plus aucun message depuis 7 s → on
   // la remplace. 3) Commandes faites pendant la coupure : gardées 8 s et envoyées à la reconnexion.
+  // 4) Ouverte par Tailscale (marque-page 100.x) : dès que l'adresse locale (partage de l'iPhone) répond,
+  // on bascule dessus. La télécommande ne dépend alors plus d'internet (tunnels, zones blanches).
 
   const ADDRS_KEY = "conductor-remote-addrs";
   let base = "";               // "" : l'adresse de la page ; sinon http://autre-adresse:port
@@ -735,8 +737,10 @@
   function via(url) {
     const h = (/\/\/([^:/]+)/.exec(url) || [])[1] || "";
     const [x, y, z] = h.split(".").map(Number);
+    if (h.startsWith("[") || (x === 172 && y === 20 && z === 10)) return "réseau local";
     return x === 100 && y >= 64 && y <= 127 ? "Tailscale" : (x === 192 && y === 168 && z === 137) || (x === 10 && y === 42) ? "point d'accès" : "";
   }
+  const isTs = url => via(url) === "Tailscale";
   const abs = path => path ? base + path : "";
 
   function setOnline(on, text) {
@@ -773,9 +777,15 @@
         if (urls.length === socks.length && socks.every(o => o.sock.readyState === 3)) { finish(null); fail(); }
       };
     };
-    tryUrl(urls[0]);
-    // Les autres adresses un peu après : l'adresse de la page gagne quand elle répond
-    me.stagger = setTimeout(() => urls.slice(1).forEach(tryUrl), 700);
+    // L'adresse de la page d'abord, les autres un peu après : elle gagne quand elle répond.
+    // Page ouverte par Tailscale : les adresses locales d'abord (pas besoin d'internet), Tailscale ensuite.
+    let first = [urls[0]], later = urls.slice(1), gap = 700;
+    if (isTs(urls[0])) {
+      const loc = later.filter(u => !isTs(u));
+      if (loc.length) { first = loc; later = [urls[0], ...later.filter(isTs)]; gap = 400; }
+    }
+    first.forEach(tryUrl);
+    me.stagger = setTimeout(() => later.forEach(tryUrl), gap);
     // Une adresse injoignable peut ne jamais répondre : abandon au bout de 5 s
     me.timer = setTimeout(() => { if (!me.done) { finish(null); fail(); } }, 5000);
   }
@@ -817,10 +827,53 @@
     schedule();
   }
 
+  // Connectée par Tailscale : on essaie en douce les adresses locales ; la première qui répond remplace
+  // la connexion (l'A12 continue de jouer, la télécommande se recale en une seconde).
+  let probing = null;
+  function probeLocal() {
+    if (!ws || ws.readyState !== 1 || !authed || document.hidden || probing || attempt) return;
+    const cur = base || location.origin;
+    if (!isTs(cur)) return;
+    const locals = savedAddrs().filter(u => u !== cur && !isTs(u) && !/\/\/(127\.|localhost)/.test(u));
+    if (!locals.length) return;
+    const me = probing = { socks: [] };
+    const end = winner => {
+      clearTimeout(me.timer);
+      me.socks.forEach(s => { if (s !== winner) { s.onopen = s.onclose = null; try { s.close(); } catch (e) {} } });
+      if (probing === me) probing = null;
+    };
+    locals.forEach(u => {
+      let s;
+      try { s = new WebSocket(u.replace(/^http/, "ws") + "/ws"); } catch (e) { return; }
+      me.socks.push(s);
+      s.onerror = () => {};
+      // Toutes les adresses locales refusent : fin de l'essai (le prochain peut repartir tout de suite)
+      s.onclose = () => { if (probing === me && me.socks.length === locals.length && me.socks.every(o => o.readyState === 3)) end(null); };
+      s.onopen = () => {
+        if (probing !== me) { try { s.close(); } catch (e) {} return; }
+        end(s);
+        if (!ws || ws.readyState !== 1 || attempt) { try { s.close(); } catch (e) {} return; }
+        const old = ws;
+        old.onmessage = old.onclose = null;
+        try { old.close(); } catch (e) {}
+        ws = null;
+        adopt(s, u);
+      };
+    });
+    me.timer = setTimeout(() => end(null), 4000);
+  }
+  setInterval(probeLocal, 15000);
+
+  function saveAddrs(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    try { localStorage.setItem(ADDRS_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
   function welcomed(m) {
     authed = true;
     setStale(false);
-    if (Array.isArray(m.addrs) && m.addrs.length) { try { localStorage.setItem(ADDRS_KEY, JSON.stringify(m.addrs)); } catch (e) {} }
+    saveAddrs(m.addrs);
+    setTimeout(probeLocal, 1500);
     // Commandes faites pendant la coupure (récentes seulement)
     const now = Date.now();
     offline.splice(0).forEach(c => { if (now - c.at < 8000) ws.send(JSON.stringify({ type: "cmd", name: c.name, value: c.value })); });
@@ -835,6 +888,7 @@
     }
     else if (m.type === "paired") { token = m.token; try { localStorage.setItem(TOKEN_KEY, token); } catch (err) {} welcomed(m); showRemote(); vibrate(20); }
     else if (m.type === "welcome") { welcomed(m); showRemote(); }
+    else if (m.type === "addrs") { saveAddrs(m.addrs); setTimeout(probeLocal, 500); }
     else if (m.type === "pair-error") { showPair(); $("pair-err").textContent = m.reason || "Code refusé."; $("pin").select(); vibrate(60); }
     else if (m.type === "state") {
       msg = m;
