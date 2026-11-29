@@ -970,3 +970,34 @@ const Store = (function () {
     }
   };
 })();
+
+// Année de sortie cliquable : mène à la collection filtrée sur sa décennie (?decennie=1970).
+// Dans une carte ou une ligne qui est déjà un lien vers l'album : le clic ne l'ouvre pas.
+function yearLink(year) {
+  const y = Number(year);
+  const span = document.createElement("span");
+  span.textContent = String(year);
+  if (!y) return span;
+  const decade = y < 1950 ? "avant" : String(Math.floor(y / 10) * 10);
+  const home = /\/pages\//.test(location.pathname) ? "../index.html" : "index.html";
+  span.className = "year-link";
+  span.setAttribute("role", "link");
+  span.title = decade === "avant" ? "Albums d'avant 1950" : "Albums des années " + decade.slice(2) + " (" + decade + "–" + (Number(decade) + 9) + ")";
+  span.addEventListener("click", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    location.href = home + "?decennie=" + decade;
+  });
+  return span;
+}
+
+// Titre de morceau sans les invités : « GRAVITY (ft. Tyler, The Creator) » → « GRAVITY »
+// (affichage du lecteur seulement ; le titre complet reste dans les données)
+function stripFeat(title) {
+  const t = String(title || "");
+  const out = t
+    .replace(/\s*[\(\[]\s*(?:feat\.?|ft\.?|featuring)\s[^\)\]]*[\)\]]/gi, "")
+    .replace(/\s+(?:feat\.|ft\.|featuring)\s.+$/i, "")
+    .trim();
+  return out || t;
+}

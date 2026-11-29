@@ -453,7 +453,7 @@
     row.append(
       coverEl(album, "row-cover"),
       text,
-      el("span", "row-cell row-year", yearOf(album) ? String(yearOf(album)) : ""),
+      yearCell(album),
       genreCell(album),
       el("span", "row-cell row-length", length ? formatLength(length) : ""),
       el("span", "row-cell row-num row-aggro", album.aggressivity ? album.aggressivity + "/10" : "")
@@ -471,6 +471,13 @@
     if (state.sort === "listened-desc") return [PLAYS_COL, LAST_COL];
     if (state.sort === "added-desc" || state.sort === "added-asc") return [PLAYS_COL, ADDED_COL];
     return [PLAYS_COL];
+  }
+
+  // Année (vue liste) : filtre sur sa décennie
+  function yearCell(album) {
+    const c = el("span", "row-cell row-year");
+    if (yearOf(album)) c.appendChild(yearLink(yearOf(album)));
+    return c;
   }
 
   // Genre (vue liste) : recherche dans la collection, filtres remis à zéro
@@ -697,9 +704,10 @@
     document.getElementById("sp-artist").textContent = album.artist;
     const tracks = trackCountOf(album);
     const length = durationOf(album);
-    document.getElementById("sp-info").textContent = [
-      yearOf(album), tracks ? formatTracks(tracks) : "", length ? formatLength(length) : "", album.genre
-    ].filter(Boolean).join(" · ");
+    const info = document.getElementById("sp-info");
+    info.replaceChildren();
+    [yearOf(album) ? yearLink(yearOf(album)) : null, tracks ? formatTracks(tracks) : "", length ? formatLength(length) : "", album.genre]
+      .filter(Boolean).forEach((part, i) => { if (i) info.append(" · "); info.append(part); });
     const plays = (album.plays || []).length;
     document.getElementById("sp-extra").textContent = [
       album.aggressivity ? "intensité " + album.aggressivity + "/10" : "",

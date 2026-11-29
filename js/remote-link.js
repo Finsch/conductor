@@ -203,6 +203,30 @@
     Store.update(a.id, { thoughts: list.length ? list : null });
   }
 
+  // ---------- Fiche complète d'un album, pochettes (télécommande iPhone : page album, cartes) ----------
+  function albumInfo(v) {
+    const a = v && typeof Store !== "undefined" && Store.get(v.id);
+    if (!a || !(ws && ws.readyState === 1)) return;
+    const C = CollectionCore;
+    const favs = new Set(a.favorites || []);
+    const out = {
+      id: a.id, title: a.title || "", artist: a.artist || "", year: C.yearOf(a) || null, genre: a.genre || "",
+      familyName: a.genre ? C.familyName(a) : "", aggressivity: a.aggressivity || 0, label: a.label || "",
+      styles: a.styles || [], moods: a.moods || [], favorite: !!a.favorite, duration: C.durationOf(a) || 0,
+      playCount: C.playCount(a), lastPlay: C.lastPlay(a), addedAt: C.addedAt(a),
+      tracks: (a.tracks || []).map(t => ({ t: t.title || "", d: t.duration || 0, f: typeof trackKey === "function" && favs.has(trackKey(t.title)) })),
+      thoughts: (a.thoughts || []).slice().sort((x, y) => String(y.at).localeCompare(String(x.at))),
+      bacs: Store.bacs ? Store.bacs().filter(b => (b.albums || []).includes(a.id)).map(b => ({ id: b.id, name: b.name || "" })) : [],
+      coverSrc: coverSrc({ albumId: a.id })
+    };
+    ws.send(JSON.stringify({ type: "album", album: out }));
+  }
+  function coversFor(v) {
+    if (!(ws && ws.readyState === 1) || !v || !Array.isArray(v.ids)) return;
+    const items = v.ids.slice(0, 80).filter(id => Store.get(id)).map(id => ({ id, coverSrc: coverSrc({ albumId: id }) })).filter(x => x.coverSrc);
+    ws.send(JSON.stringify({ type: "covers", items }));
+  }
+
   // ---------- Collection (tri et filtres sur le téléphone) ----------
   // Fiche légère de chaque album, sans pochette : le téléphone trie et filtre lui-même, avec les règles
   // de js/collection-core.js (le même fichier que la page collection du PC). ~250 octets par album.
@@ -215,7 +239,7 @@
       id: a.id, title: a.title || "", artist: a.artist || "", genre: a.genre || "",
       familyName: a.genre ? C.familyName(a) : "", aggressivity: a.aggressivity || 0,
       year: C.yearOf(a) || null, addedAt: C.addedAt(a), duration: C.durationOf(a) || 0,
-      playCount: C.playCount(a), lastPlay: C.lastPlay(a),
+      playCount: C.playCount(a), lastPlay: C.lastPlay(a), favorite: !!a.favorite,
       // Pour la recherche (mêmes champs que la page collection du PC)
       label: a.label || "", styles: a.styles || [], keywords: a.keywords || [], moods: a.moods || [], tags: a.tags || []
     }));
@@ -233,7 +257,7 @@
       const albums = (b.albums || []).filter(id => known.has(id));
       const added = {};   // date d'entrée dans le bac (tri « ajouts récents / anciens »)
       albums.forEach(id => { if (b.added && b.added[id]) added[id] = b.added[id]; });
-      return { id: b.id, name: b.name || "", updatedAt: b.updatedAt || "", albums, added };
+      return { id: b.id, name: b.name || "", updatedAt: b.updatedAt || "", createdAt: b.createdAt || "", albums, added };
     });
     const json = JSON.stringify(bacs);
     if (json === bacsSent && !force) return;
@@ -300,6 +324,12 @@
       if (value && Store.get(value.id)) Playback.playId(value.id, !!Playback.state());
     }
     else if (name === "queueAlbum") { if (value && Store.get(value.id)) Playback.addToQueue(value.id); }
+    else if (name === "albumInfo") { albumInfo(value); return; }
+    else if (name === "covers") { coversFor(value); return; }
+    else if (name === "albumFav") {
+      const a = value && Store.get(value.id);
+      if (a) { Store.update(a.id, { favorite: !a.favorite }); albumInfo(value); }
+    }
     // Ajouter un album de la collection à un bac (comme la barre « ajouter » de la page du bac)
     else if (name === "bacAdd") {
       if (value && Store.bac(value.bac) && Store.get(value.album)) Store.toggleInBac(value.bac, value.album, true);

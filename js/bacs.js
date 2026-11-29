@@ -181,7 +181,21 @@
     const text = el("span", "bc-row-text");
     // Selon le tri : intensité, dernière écoute, nombre d'écoutes (fichier commun, comme la télécommande)
     const info = CollectionCore.sortInfo(a, contentSort);
-    text.append(el("span", "bc-row-title", a.title), el("span", "bc-row-artist", a.artist + (a.year ? " · " + a.year : "") + (info ? " · " + info : "")));
+    // Date d'ajout au bac (pas notée pour les albums rangés avant : rien)
+    const bac = Store.bac(id) || {};
+    const addedIso = (bac.added && bac.added[a.id]) || "";
+    const w = addedIso ? CollectionCore.whenLabel(addedIso) : "";
+    const added = w ? "ajouté " + (/^\d/.test(w) ? "le " + w : w) : "";
+    const sub = el("span", "bc-row-artist", a.artist);
+    if (a.year) sub.append(" · ", yearLink(a.year));
+    if (info || added) sub.append((info ? " · " + info : "") + (added ? " · " + added : ""));
+    if (addedIso) {
+      const d = new Date(addedIso);
+      sub.title = "Ajouté au bac le " +
+        d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " à " +
+        String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
+    }
+    text.append(el("span", "bc-row-title", a.title), sub);
     link.append(el("span", "bc-row-num", String(i + 1)), cover, text);
     const play = el("button", "bc-row-act");
     play.type = "button";

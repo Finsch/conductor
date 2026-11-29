@@ -1194,8 +1194,8 @@
       cover.replaceChildren(i);
     } else if (!src) cover.replaceChildren();
 
-    mp.querySelector(".mp-title").textContent = t.title || state.title;
-    mp.querySelector(".mp-title").title = t.title || "";
+    mp.querySelector(".mp-title").textContent = stripFeat(t.title) || state.title;
+    mp.querySelector(".mp-title").title = t.title || "";   // titre complet (invités) au survol
     const sub = mp.querySelector(".mp-sub");
     sub.textContent = state.artist;
     sub.title = "Tous les albums de " + state.artist;
@@ -1390,7 +1390,8 @@
       fs.querySelector(".fs-bg").style.backgroundImage = bg;
     }
     fs.querySelector(".fs-pos").textContent = "titre " + (state.index + 1) + " / " + state.tracks.length;
-    fs.querySelector(".fs-title").textContent = t.title || state.title;
+    fs.querySelector(".fs-title").textContent = stripFeat(t.title) || state.title;
+    fs.querySelector(".fs-title").title = t.title || "";
     const artist = fs.querySelector(".fs-artist");
     artist.textContent = state.artist || "";
     fsLink(artist, "pages/artist.html?name=" + encodeURIComponent(state.artist || ""));

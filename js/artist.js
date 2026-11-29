@@ -128,7 +128,8 @@
       // ▶ / « 3 traits + » au survol, comme dans la collection
       if (typeof coverActions === "function") cover.appendChild(coverActions(a));
       if (typeof coverCopyButton === "function") cover.appendChild(coverCopyButton(a));
-      const meta = el("p", "album-artist", yearOf(a) ? String(yearOf(a)) : "");
+      const meta = el("p", "album-artist");
+      if (yearOf(a)) meta.appendChild(yearLink(yearOf(a)));
       card.append(cover, el("p", "album-title", a.title), meta);
       return card;
     }));

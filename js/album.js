@@ -250,7 +250,13 @@
     } else if (album.trackCount) {
       facts.push(album.trackCount + " titres");
     }
-    $("a-facts").replaceChildren(...facts.map(f => el("span", null, f)));
+    $("a-facts").replaceChildren(...facts.map((f, i) => {
+      const s = el("span");
+      // « sorti le 27 janvier 2012 » : l'année mène à la décennie dans la collection
+      const m = i === 0 && date ? /^(.*?)(\d{4})$/.exec(f) : null;
+      if (m) s.append(m[1], yearLink(m[2])); else s.textContent = f;
+      return s;
+    }));
 
     // Pochette
     const cover = $("a-cover");

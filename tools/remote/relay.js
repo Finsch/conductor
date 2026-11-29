@@ -363,6 +363,21 @@ function onMessage(peer, msg) {
       });
       if (searchCovers.size > 2000) searchCovers.clear();
       remotes.forEach(r => { if (r.authed) r.send({ type: "results", id: msg.id, q: msg.q, items }); });
+    } else if (msg.type === "album" || msg.type === "covers") {
+      // Fiche d'un album / pochettes demandées (télécommande iPhone) : servies par /cover?a=…
+      const withCover = it => {
+        if (!it || !it.id) return it;
+        const out = Object.assign({}, it);
+        if (it.coverSrc) {
+          searchCovers.set(it.id, it.coverSrc);
+          out.cover = "/cover?a=" + encodeURIComponent(it.id) + "&v=" + crypto.createHash("md5").update(it.coverSrc).digest("hex").slice(0, 8);
+        }
+        delete out.coverSrc;
+        return out;
+      };
+      if (searchCovers.size > 3000) searchCovers.clear();
+      const out = msg.type === "album" ? { type: "album", album: withCover(msg.album) } : { type: "covers", items: (Array.isArray(msg.items) ? msg.items : []).map(withCover) };
+      remotes.forEach(r => { if (r.authed) r.send(out); });
     } else if (msg.type === "bacs") {
       bacs = JSON.stringify({ type: "bacs", bacs: Array.isArray(msg.bacs) ? msg.bacs : [] });
       remotes.forEach(r => { if (r.authed) r.sendRaw(bacs); });
@@ -459,7 +474,7 @@ function onMessage(peer, msg) {
   if (name === "sysMute") { setSysMute(!sysMuted); return; }
   const allowed = ["toggle", "next", "prev", "star", "sleep", "volume", "volumeStep", "mute", "seek",
     "queuePlay", "queueRemove", "queueMove", "queueClear", "thoughtAdd", "thoughtDelete", "thoughtEdit",
-    "search", "playAlbum", "queueAlbum", "bacAdd", "bacRemove", "bacMove"];
+    "search", "playAlbum", "queueAlbum", "bacAdd", "bacRemove", "bacMove", "albumInfo", "covers", "albumFav"];
   if (!allowed.includes(name)) return;
   const cmd = { type: "cmd", name, value: msg.value };
   if (host) host.send(cmd);

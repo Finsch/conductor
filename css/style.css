@@ -777,7 +777,7 @@ a.btn {
   color: var(--text-muted);
 }
 
-.album-facts span {
+.album-facts > span {
   display: block;
 }
 
@@ -3862,6 +3862,18 @@ body.has-mini-player {
 }
 
 .site-header .btn { --hicon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); padding-left: 12px; }
+
+/* ---------- Année de sortie cliquable (décennie dans la collection) : discret, souligné au survol ---------- */
+
+.year-link {
+  cursor: pointer;
+}
+
+.year-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 
 /* ---------- Nom d'artiste cliquable ---------- */
 
