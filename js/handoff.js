@@ -53,6 +53,7 @@
   }
 
   async function tick(force) {
+    if (window.SingleTab && !SingleTab.active()) return;   // une autre page conductor. est active
     const s = current();
     const prev = ls.get(MINE_KEY, null);
     if (!s) {
@@ -118,6 +119,7 @@
   }
 
   function render() {
+    document.dispatchEvent(new CustomEvent("handoff:change"));
     const o = offer();
     if (!o) { if (card) card.hidden = true; return; }
     if (!card) {
@@ -151,6 +153,31 @@
     card.replaceChildren(cover, text, go, close);
     card.hidden = false;
   }
+
+  // ---------- Pour la télécommande (carte « Reprendre » de l'accueil iPhone) ----------
+  function take(at) {
+    const o = offer();
+    if (!o || (at && o.at !== at)) return;
+    ls.set(DISMISS_KEY, o.at);
+    if (card) card.hidden = true;
+    Playback.resume(o);
+  }
+  function dismiss(at) {
+    const o = offer();
+    if (!o || (at && o.at !== at)) return;
+    ls.set(DISMISS_KEY, o.at);
+    if (card) card.hidden = true;
+    document.dispatchEvent(new CustomEvent("handoff:change"));
+  }
+  function publicOffer() {
+    const o = offer();
+    if (!o) return null;
+    const a = Store.get(o.albumId);
+    return { at: o.at, from: OTHER === "a12" ? "A12" : "PC", albumId: o.albumId, title: a.title, artist: a.artist,
+      index: o.index || 0, trackTitle: o.trackTitle || "", time: o.time || 0,
+      live: !!(o.playing && Date.now() - Date.parse(o.at) < 120000), queued: Math.max(0, (o.queue || []).length - 1) };
+  }
+  window.Handoff = { take, dismiss, offer: publicOffer };
 
   // ---------- Rythme ----------
   // Ici : toutes les 5 s (rien n'est envoyé si rien n'a changé, sinon au plus toutes les 60 s en lecture)

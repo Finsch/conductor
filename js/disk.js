@@ -92,6 +92,7 @@ const Disk = window.top !== window ? frameDisk() : (function () {
 
   async function writeNow() {
     if (state !== "ready") return;
+    if (window.SingleTab && !SingleTab.active()) return;   // une autre page conductor. est active
     if (writing) return writing;
     writing = (async () => {
       try {
@@ -199,6 +200,28 @@ const Disk = window.top !== window ? frameDisk() : (function () {
   function today() {
     const d = new Date();
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  // Avant chaque fusion A12 → PC (js/phone-sync.js) : la collection telle qu'elle est ici, juste
+  // avant, dans backups/collection-avant-synchro-AAAAMMJJ-HHMMSS.js. On garde les 10 dernières.
+  // Une fusion qui aurait mal tourné : on revient en arrière avec cette copie (conductor. fermé).
+  const SYNC_KEEP = 10;
+  async function syncBackup() {
+    if (state !== "ready" || !handle || (window.SingleTab && !SingleTab.active())) return false;
+    try {
+      const dir = await handle.getDirectoryHandle(BACKUPS_DIR, { create: true });
+      const d = new Date(), p2 = n => String(n).padStart(2, "0");
+      const name = "collection-avant-synchro-" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" +
+        p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + ".js";
+      await writeFile(dir, name, fileContent());
+      const names = [];
+      for await (const [n] of dir.entries()) if (/^collection-avant-synchro-\d{8}-\d{6}\.js$/.test(n)) names.push(n);
+      names.sort().reverse().slice(SYNC_KEEP).forEach(n => dir.removeEntry(n).catch(() => {}));
+      return true;
+    } catch (e) {
+      console.warn("Copie avant synchro impossible :", e);
+      return false;
+    }
   }
 
   async function dailyBackup(content) {
@@ -560,7 +583,7 @@ const Disk = window.top !== window ? frameDisk() : (function () {
   window.addEventListener("storage", e => { if (e.key === PENDING_KEY) changed(); });
 
   return {
-    init, changed, choose, allow, writeNow, cacheCovers, retryCovers,
+    init, changed, choose, allow, writeNow, cacheCovers, retryCovers, syncBackup,
     writeLyrics, lyricsPath, pendingLyricsFor, safeName,
     readLyrics, readSynced, writeSynced, coverBlob, coverFile,
     state: () => state,

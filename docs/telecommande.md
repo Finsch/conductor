@@ -74,6 +74,63 @@ ou l'autre.
 passe affiché, gardé pour les fois suivantes) ; adresse `http://10.42.0.1:8765`, onglet **Point d'accès du PC**.
 `./point-acces.sh stop` l'éteint. La carte wifi quitte alors le wifi auquel elle était connectée.
 
+## iPhone : comme une appli
+
+Sur iPhone (petit écran tactile), la télécommande s'organise comme une appli de musique. L'iPad et
+Android gardent la mise en page ci-dessous (« Piloter »).
+
+**Le dock** (en bas, toujours là) : le **mini-lecteur** (pochette, morceau, ★, lecture / pause, barre de
+progression) et quatre onglets : **Accueil**, **Collection**, **Bacs**, **Recherche**.
+
+- Toucher le mini-lecteur : le **lecteur plein écran** monte (karaoké, file, thoughts, minuterie, volume :
+  celui de toujours). ⌄ en haut à gauche, ou glisser l'en-tête vers le bas, pour le redescendre.
+  Toucher le morceau ou l'album : sa page album ; l'artiste : la collection filtrée sur lui.
+- Glisser le mini-lecteur à gauche : morceau suivant ; à droite : précédent.
+- Glisser depuis le **bord gauche** de l'écran : retour (page album, page genre, page d'un bac).
+
+**Accueil**
+- En haut : le voyant, « conductor. » et PC ou A12 (l'appareil qui joue), la minuterie et les réglages
+  (connexion, nouvelle sélection du chef, recharger, oublier ce PC).
+- **Reprendre** : quand l'autre appareil (PC ou A12) s'est arrêté en route et que rien ne joue ici.
+- **En cours** (titre n / N), puis :
+  - **La sélection du chef** (repliable) : 3 albums, renouvelés à chaque session et à chaque nouvel album
+    lancé. Elle part de ce que tu écoutes (l'album en cours et ceux des 6 dernières heures : même famille,
+    styles en commun, intensité proche, même artiste) et de l'heure (ce que tu écoutes d'habitude à cette
+    heure-ci) ; toujours un album jamais écouté et un album peu écouté.
+  - **Écoutés récemment** (avec l'heure de début, comme le journal) et **Les plus écoutés** : le titre mène
+    à la collection triée ; **Bacs** : les derniers modifiés (‹ y ramène à l'accueil).
+  - **Surprise me** : un album tiré au hasard dès l'ouverture, sous forme de carte (genre, durée,
+    intensité) ; re-toucher en tire un autre, toucher la carte ouvre sa page.
+- Sur chaque ligne : ▶ ; avec ≡+ (ajouter à la file) quand quelque chose joue.
+
+**Collection** et **Bacs** : les pages de toujours, sans pochettes. Les filtres s'ouvrent par-dessus la
+liste (re-toucher « filtres » pour les refermer), avec en plus **♥ Favoris** et **Jamais écouté**. Un bac :
+icône copier (« Album (année) - Artiste », dans l'ordre affiché).
+
+**Recherche** : sans texte, les **genres** en cartes de couleur (pochette de l'album le plus écouté de la
+famille) ; une carte ouvre la page du genre (les plus écoutés, repliable ; tous les albums ; le nom mène à
+la collection filtrée). En tapant : artistes (→ collection filtrée) et albums.
+
+**Page album** (toucher une ligne d'album, partout)
+- ‹ Retour et ⋯ (thoughts, ranger dans un bac, copier) ; la pochette.
+- Année (→ décennie), famille (→ genre), nombre de titres, durée.
+- **Lecture / Pause**, ≡+ (si quelque chose joue), **copier**, **♥** favori.
+- Les morceaux : toucher un morceau le lance ; celui en cours est en vert ; sa ★ se touche.
+- À propos : intensité (→ collection filtrée), écoutes et dernière (« auj. à 12h23 »), date d'ajout,
+  label, liens **Google** et **Genius** ; styles ; bacs ; **tier** et **intensité** à choisir (re-toucher
+  la valeur l'enlève) ; **Vous aimerez peut-être**.
+- Thoughts : écrire, modifier, supprimer (deux touchers).
+
+**Lecteur plein écran** : titre n / N, morceau, artiste, album · année ; la file d'attente montre le temps
+restant de l'album en cours et de toute la file (« fin vers 18h40 ») ; toucher un album de la file ouvre sa
+page.
+
+**Pochettes** : gardées sur l'iPhone dès qu'elles ont été vues (quelle que soit l'adresse, Tailscale ou
+réseau local) ; elles s'affichent tout de suite, même avec une connexion faible.
+
+**Dock au plus bas** : appli de l'écran d'accueil, iOS peut donner à la page moins de hauteur que l'écran
+(Réglages → « Écran » : hauteur de l'écran · de la page · bas · décalage) ; le dock descend alors de l'écart.
+
 ## iPad
 
 Même télécommande que sur iPhone, dans Safari (appli : **Partager** → **Sur l'écran d'accueil**), mise en
@@ -118,6 +175,8 @@ L'icône garde l'adresse du PC : si elle change (wifi de résidence), rescannez 
 Avec Tailscale, l'adresse ne change pas.
 
 ## Piloter
+
+(iPad, Android ; sur iPhone, le lecteur plein écran est le même, le reste passe par le dock : voir plus haut.)
 
 | Geste / bouton | Effet |
 |---|---|

@@ -78,6 +78,8 @@
       track: t.title || "",
       index: st.index,
       count: st.tracks.length,
+      // Reste de l'album après ce morceau (secondes) : temps restant affiché dans la file
+      rest: st.tracks.slice(st.index + 1).reduce((s, t) => s + (t.duration || 0), 0),
       duration: (Playback.duration && Playback.duration()) || t.duration || 0,
       time: audio.currentTime || st.time || 0,
       playing: !audio.paused,
@@ -203,6 +205,15 @@
     Store.update(a.id, { thoughts: list.length ? list : null });
   }
 
+  // Début de la dernière écoute (comme le journal) : startedAt, sinon fin moins la durée de l'album
+  function lastStart(a) {
+    const p = a.plays && a.plays[a.plays.length - 1];
+    if (!p || !p.at) return "";
+    if (p.startedAt) return p.startedAt;
+    const d = CollectionCore.durationOf(a) || 0;
+    return new Date(Date.parse(p.at) - d * 1000).toISOString();
+  }
+
   // ---------- Fiche complète d'un album, pochettes (télécommande iPhone : page album, cartes) ----------
   function albumInfo(v) {
     const a = v && typeof Store !== "undefined" && Store.get(v.id);
@@ -212,8 +223,8 @@
     const out = {
       id: a.id, title: a.title || "", artist: a.artist || "", year: C.yearOf(a) || null, genre: a.genre || "",
       familyName: a.genre ? C.familyName(a) : "", aggressivity: a.aggressivity || 0, label: a.label || "",
-      styles: a.styles || [], moods: a.moods || [], favorite: !!a.favorite, duration: C.durationOf(a) || 0,
-      playCount: C.playCount(a), lastPlay: C.lastPlay(a), addedAt: C.addedAt(a),
+      styles: a.styles || [], moods: a.moods || [], favorite: !!a.favorite, duration: C.durationOf(a) || 0, tier: a.tier || "",
+      playCount: C.playCount(a), lastPlay: C.lastPlay(a), lastStart: lastStart(a), addedAt: C.addedAt(a),
       tracks: (a.tracks || []).map(t => ({ t: t.title || "", d: t.duration || 0, f: typeof trackKey === "function" && favs.has(trackKey(t.title)) })),
       thoughts: (a.thoughts || []).slice().sort((x, y) => String(y.at).localeCompare(String(x.at))),
       bacs: Store.bacs ? Store.bacs().filter(b => (b.albums || []).includes(a.id)).map(b => ({ id: b.id, name: b.name || "" })) : [],
@@ -240,6 +251,9 @@
       familyName: a.genre ? C.familyName(a) : "", aggressivity: a.aggressivity || 0,
       year: C.yearOf(a) || null, addedAt: C.addedAt(a), duration: C.durationOf(a) || 0,
       playCount: C.playCount(a), lastPlay: C.lastPlay(a), favorite: !!a.favorite,
+      // Heures des dernières écoutes (« 8.21.22 ») : la sélection du chef de l'iPhone suit l'heure de la journée
+      hrs: (a.plays || []).slice(-40).map(p => p && (p.startedAt || p.at) ? new Date(p.startedAt || p.at).getHours() : -1).filter(h => h >= 0).join("."),
+      lastStart: lastStart(a),
       // Pour la recherche (mêmes champs que la page collection du PC)
       label: a.label || "", styles: a.styles || [], keywords: a.keywords || [], moods: a.moods || [], tags: a.tags || []
     }));
@@ -325,6 +339,27 @@
     }
     else if (name === "queueAlbum") { if (value && Store.get(value.id)) Playback.addToQueue(value.id); }
     else if (name === "albumInfo") { albumInfo(value); return; }
+    // Tier et intensité choisis sur la page album de l'iPhone (mêmes règles que la page album du PC)
+    else if (name === "albumSet") {
+      const a = value && Store.get(value.id);
+      if (!a) return;
+      const patch = {};
+      if ("tier" in value) patch.tier = ["S", "A", "B"].includes(value.tier) ? value.tier : null;
+      if ("aggressivity" in value) { const n = Number(value.aggressivity); patch.aggressivity = n >= 1 && n <= 10 ? Math.round(n) : null; }
+      if (Object.keys(patch).length) Store.update(a.id, patch);
+      albumInfo(value);
+    }
+    // ★ d'un morceau (page album de l'iPhone) : { id, t } (t : titre du morceau)
+    else if (name === "trackFav") {
+      const a = value && Store.get(value.id);
+      if (!a || typeof trackKey !== "function") return;
+      const k = trackKey(value.t || "");
+      if (!k) return;
+      const favs = new Set(a.favorites || []);
+      favs.has(k) ? favs.delete(k) : favs.add(k);
+      Store.update(a.id, { favorites: [...favs] });
+      albumInfo(value);
+    }
     else if (name === "covers") { coversFor(value); return; }
     else if (name === "albumFav") {
       const a = value && Store.get(value.id);
@@ -361,6 +396,11 @@
       if (i >= 0 && Number.isInteger(value.to)) Playback.moveInQueue(i, value.to);
     }
     else if (name === "queueClear") Playback.clearQueue();
+    // Lancer un morceau précis (page album de l'iPhone) : { id, i, t } (t : titre, pour retrouver le bon)
+    else if (name === "playTrack") { if (value && Store.get(value.id) && Playback.playTrack) Playback.playTrack(value.id, Number(value.i) || 0, value.t || ""); }
+    // Reprendre ce qu'a laissé l'autre appareil (carte « Reprendre » de l'accueil iPhone)
+    else if (name === "resumeTake") { if (typeof Handoff !== "undefined") Handoff.take(value && value.at); }
+    else if (name === "resumeDismiss") { if (typeof Handoff !== "undefined") Handoff.dismiss(value && value.at); }
     send();
   }
 
@@ -391,7 +431,7 @@
         const more = n > lastRemotes;
         lastPin = m.pin;
         lastRemotes = n;
-        if (more) { sendLyrics(true); sendQueue(true); sendThoughts(true); sendCollection(true); sendBacs(true); }   // nouveau téléphone : paroles, file, thoughts
+        if (more) { sendLyrics(true); sendQueue(true); sendThoughts(true); sendCollection(true); sendBacs(true); sendResume(true); }   // nouveau téléphone : paroles, file, thoughts
         info = m;
         renderPanel();
       }
@@ -528,7 +568,19 @@
   // Changements côté PC → téléphone, aussitôt
   document.addEventListener("playback:change", () => { send(); sendLyrics(); sendQueue(); sendThoughts(); });
   document.addEventListener("sleep:changed", send);
-  document.addEventListener("albums:changed", () => { sendQueue(); sendThoughts(); });
+  document.addEventListener("albums:changed", () => { send(); sendQueue(); sendThoughts(); });
+  // Lecture à reprendre (laissée par l'autre appareil) : carte de l'accueil iPhone
+  let resumeSent = "";
+  function sendResume(force) {
+    if (!(ws && ws.readyState === 1) || !lastRemotes) return;
+    const o = typeof Handoff !== "undefined" ? Handoff.offer() : null;
+    const json = JSON.stringify(o);
+    if (json === resumeSent && !force) return;
+    resumeSent = json;
+    ws.send(JSON.stringify({ type: "resume", resume: o }));
+  }
+  document.addEventListener("handoff:change", () => sendResume());
+  document.addEventListener("playback:change", () => sendResume());
   document.addEventListener("albums:changed", send);
   window.addEventListener("storage", e => { if (e.key === VOL_KEY) send(); });
   ["play", "pause", "seeking", "loadedmetadata"].forEach(ev => Playback.audio.addEventListener(ev, send));

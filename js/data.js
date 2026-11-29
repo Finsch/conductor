@@ -412,23 +412,32 @@ const Store = (function () {
   const J = v => JSON.stringify(v === undefined ? null : v);
   // Écoute venue du téléphone sans appareil (version d'avant) : marquée « a12 »
   const isPlay = x => x && typeof x === "object" && x.startedAt !== undefined && x.at && x.tracks !== undefined;
-  const fromPhone = x => isPlay(x) && !x.device ? Object.assign({}, x, { device: "a12" }) : x;
+  let tagPhone = true;   // écoutes venues de l'A12 : marquées « a12 » (pas pour une sauvegarde restaurée)
+  const fromPhone = x => tagPhone && isPlay(x) && !x.device ? Object.assign({}, x, { device: "a12" }) : x;
   const itemKey = x => x && typeof x === "object" ? (x.id || x.startedAt || x.loggedAt || x.at || null) : (typeof x === "string" ? "s:" + x : null);
+  // Fusion A12 → PC (addOnly) : l'A12 ne fait qu'ajouter. Rien n'est retiré ni effacé ici, et une
+  // valeur changée sur le PC depuis le dernier envoi n'est jamais remplacée par celle du téléphone
+  // (une page restée ancienne sur l'A12 ne peut plus effacer ce qui a été fait sur le PC).
+  let addOnly = false;
   function mergeList(pc, base, phone) {
     pc = Array.isArray(pc) ? pc : [];
     phone = Array.isArray(phone) ? phone : [];
     const keyed = phone.concat(pc).every(x => itemKey(x) != null);
-    if (!keyed) return base ? phone.slice() : pc;   // liste sans clés (morceaux…) : celle du téléphone
+    if (!keyed) {
+      if (addOnly) return pc.length ? pc : phone.slice();
+      return base ? phone.slice() : pc;   // liste sans clés (morceaux…) : celle du téléphone
+    }
     const b = new Map((base || []).map(x => [itemKey(x), x]));
     const ph = new Map(phone.map(x => [itemKey(x), x]));
     let out = pc.slice();
     // Retirés sur le téléphone. Sauf les écoutes : jamais retirées par la fusion (une collection
     // restée ancienne d'un côté ne doit pas effacer les écoutes faites de l'autre)
-    if (base) out = out.filter(x => isPlay(x) || !(b.has(itemKey(x)) && !ph.has(itemKey(x))));
+    if (base && !addOnly) out = out.filter(x => isPlay(x) || !(b.has(itemKey(x)) && !ph.has(itemKey(x))));
     const idx = new Map(out.map((x, i) => [itemKey(x), i]));
     for (const [k, x] of ph) {
       if (!idx.has(k)) { out.push(fromPhone(x)); continue; }                            // ajouté sur le téléphone
-      if (base && b.has(k) && J(b.get(k)) !== J(x)) out[idx.get(k)] = x;               // modifié sur le téléphone
+      if (base && b.has(k) && J(b.get(k)) !== J(x)                                      // modifié sur le téléphone
+        && (!addOnly || J(out[idx.get(k)]) === J(b.get(k)))) out[idx.get(k)] = x;      // (addOnly : pas modifié ici depuis)
     }
     if (out.some(x => x && x.at && x.startedAt)) out.sort((x, y) => String(x.at).localeCompare(String(y.at)));   // écoutes : dans l'ordre
     return out;
@@ -451,11 +460,17 @@ const Store = (function () {
         continue;
       }
       if (!base) continue;                                          // sans base : pas de champ simple
+      if (addOnly && (pv === undefined || pv === null || J(pc[k]) !== J(bv))) continue;   // ni effacé, ni remplacé si changé ici
       if (pv === undefined) delete pc[k]; else pc[k] = pv;
       stats.changed++;
     }
   }
-  function mergePhone(baseFile, phoneFile) {
+  function mergePhone(baseFile, phoneFile, opts) {
+    addOnly = !!(opts && opts.addOnly);
+    tagPhone = !(opts && opts.restore);
+    try { return mergePhoneIn(baseFile, phoneFile); } finally { addOnly = false; tagPhone = true; }
+  }
+  function mergePhoneIn(baseFile, phoneFile) {
     const stats = { plays: 0, thoughts: 0, albums: 0, seconds: 0, notes: 0, bacs: 0, changed: 0 };
     if (!phoneFile || !Array.isArray(phoneFile.albums)) return stats;
     const base = baseFile && Array.isArray(baseFile.albums) ? baseFile : null;
@@ -474,6 +489,15 @@ const Store = (function () {
         continue;                                                   // supprimé ici depuis : on le laisse
       }
       mergeRecord(pc, b || (base ? null : null), ph, stats);
+      // Seule exception à « l'A12 ne fait qu'ajouter » : une ★ retirée sur le téléphone l'est aussi ici
+      if (addOnly && ph.unstarred && typeof ph.unstarred === "object") {
+        const bu = (b && b.unstarred) || {};
+        for (const [k, at] of Object.entries(ph.unstarred)) {
+          if (bu[k] === at) continue;                                 // déjà connue au dernier envoi
+          if ((pc.favorites || []).includes(k)) { pc.favorites = pc.favorites.filter(x => x !== k); stats.changed++; }
+          pc.unstarred = Object.assign({}, pc.unstarred || {}, { [k]: at });
+        }
+      }
     }
     // Temps d'écoute par jour
     const listening = loadListening();
@@ -492,7 +516,7 @@ const Store = (function () {
     const pn = phoneFile.notes || {}, bn = base ? base.notes || {} : {};
     for (const day of new Set(Object.keys(pn).concat(Object.keys(bn)))) {
       if (J(pn[day]) === J(bn[day])) continue;
-      if (!pn[day]) { if (base && J(notes[day]) === J(bn[day])) { delete notes[day]; stats.notes++; } continue; }
+      if (!pn[day]) { if (base && !addOnly && J(notes[day]) === J(bn[day])) { delete notes[day]; stats.notes++; } continue; }
       if (!notes[day] || String(pn[day].updatedAt || "") > String(notes[day].updatedAt || "")) { notes[day] = pn[day]; stats.notes++; }
     }
     // Bacs
@@ -509,7 +533,7 @@ const Store = (function () {
     }
     // Bacs supprimés sur le téléphone (et pas modifiés ici depuis)
     let bacsOut = bacs;
-    if (base) bacsOut = bacs.filter(x => !(baseBacs.has(x.id) && !(phoneFile.bacs || []).some(y => y.id === x.id) && J(x) === J(baseBacs.get(x.id)) && ++stats.bacs));
+    if (base && !addOnly) bacsOut = bacs.filter(x => !(baseBacs.has(x.id) && !(phoneFile.bacs || []).some(y => y.id === x.id) && J(x) === J(baseBacs.get(x.id)) && ++stats.bacs));
     // Enregistrement
     if (stats.changed || stats.albums) save(albums);
     if (stats.seconds) {
@@ -870,6 +894,15 @@ const Store = (function () {
       const albums = load();
       const album = albums.find(a => a.id === id);
       if (!album) return null;
+      // ★ retirée : notée (unstarred) pour que le retrait fait sur l'A12 passe aussi sur le PC
+      if (Array.isArray(patch.favorites)) {
+        const now = new Date().toISOString(), next = new Set(patch.favorites);
+        const un = Object.assign({}, album.unstarred || {});
+        (album.favorites || []).forEach(k => { if (!next.has(k)) un[k] = now; });
+        next.forEach(k => { delete un[k]; });
+        if (Object.keys(un).length) patch = Object.assign({}, patch, { unstarred: un });
+        else if (album.unstarred) { delete album.unstarred; }
+      }
       Object.assign(album, patch);
       if (album.genre) album.genre = genreCase(album.genre);
       if (Array.isArray(album.styles) || album.genre) album.styles = cleanStyles(album.styles, album.genre);

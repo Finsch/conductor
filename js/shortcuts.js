@@ -54,6 +54,7 @@
       ["Maj + W", "Wrapped : le bilan de l'année"],
       ["Maj + A", "Synchro PC ↔ A12, tout de suite"],
       ["Maj + P", "Publier le profil public (puis git push)"],
+      ["Maj + R", "Récaps : la session, la semaine, le mois"],
       ["Maj + Z", "Archiver toutes vos données (.zip)"],
       ["O", "Ouvrir la page de l'album en cours de lecture"],
       ["H", "Accueil, tout réinitialisé"],
@@ -369,6 +370,13 @@
       else if (typeof ProfilePublish !== "undefined" && ProfilePublish.publishNow) ProfilePublish.publishNow();
       return;
     }
+    // Maj + R : récap de la session (dans l'enveloppe : js/session-recap.js)
+    if (e.shiftKey && e.key.toLowerCase() === "r") {
+      e.preventDefault();
+      if (window.top !== window) parent.postMessage({ conductor: true, type: "cmd", name: "sessionRecap", args: [] }, "*");
+      else if (typeof SessionRecap !== "undefined") SessionRecap.open();
+      return;
+    }
     // Maj + Z : archive complète de vos données (dans l'enveloppe : js/archive.js)
     if (e.shiftKey && e.key.toLowerCase() === "z") {
       e.preventDefault();
@@ -565,6 +573,8 @@
     people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M15.5 4.9a3.2 3.2 0 0 1 0 6.2M17.5 13.8c2 .7 3.5 2.6 3.5 5.2"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     book: '<path d="M4.5 6H2.5v13h7c1.1 0 2 .4 2.5 1.2.5-.8 1.4-1.2 2.5-1.2h7V6h-2"/><path d="M4.5 3.5v13.6c3 0 5.5.7 7.5 2.4V6.3C10 4.4 7.5 3.5 4.5 3.5z"/><path d="M19.5 3.5v13.6c-3 0-5.5.7-7.5 2.4V6.3c2-1.9 4.5-2.8 7.5-2.8z"/><path d="M6.7 7.6c1.1.1 2.1.4 2.9.9M6.7 10.3c1.1.1 2.1.4 2.9.9M6.7 13c1.1.1 2.1.4 2.9.9"/><path d="M15.8 7.5v.3M15.8 10.2v3.9M15 10.2h.8M14.8 14.1h2"/>',
+    recap: '<rect x="3.5" y="4.5" width="17" height="16" rx="2"/><path d="M3.5 9h17M8 2.5v4M16 2.5v4"/><path d="M7.5 17v-3M12 17v-5M16.5 17v-2"/>',
+    history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4.5V9h4.5"/><path d="M12 7.5V12l3 2"/>',
     keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.3 10h.01M12.6 10h.01M15.9 10h.01M18 10h.01M6 13.5h.01M18 13.5h.01M8.5 14h7"/>'
   };
   const GITHUB = '<path fill="currentColor" stroke="none" d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49l-.01-1.7c-2.78.62-3.37-1.37-3.37-1.37-.46-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.3 9.3 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9l-.01 2.81c0 .27.18.6.69.49A10.1 10.1 0 0 0 22 12.23C22 6.58 17.52 2 12 2z"/>';
@@ -628,6 +638,10 @@
               'aria-label="Écouter dehors (A12)">' + svg(ICON.phoneOut) + '</button>' +
             '<button type="button" class="footer-help footer-profile" title="Profil public : publier la collection sur GitHub Pages" ' +
               'aria-label="Profil public">' + svg(ICON.globe) + '</button>' +
+            '<button type="button" class="footer-help footer-recap" title="Récaps : la session, la semaine, le mois (Maj + R)" ' +
+              'aria-label="Récaps">' + svg(ICON.recap) + '</button>' +
+            '<button type="button" class="footer-help footer-backups" title="Sauvegardes : comparer et restaurer" ' +
+              'aria-label="Sauvegardes">' + svg(ICON.history) + '</button>' +
             '<a class="footer-help footer-manuals" href="' + ROOT + 'pages/manuals.html" title="Manuels : les guides pas à pas" ' +
               'aria-label="Manuels">' + svg(ICON.book) + '</a>' +
             '<button type="button" class="footer-help" title="Raccourcis clavier (?)" ' +
@@ -635,7 +649,15 @@
           '</div>' +
         '</div>' +
       '</div></div>';
-    footer.querySelector("button.footer-help:not(.footer-archive):not(.footer-remote):not(.footer-phone):not(.footer-profile)").addEventListener("click", openHelp);
+    footer.querySelector("button.footer-help:not(.footer-archive):not(.footer-remote):not(.footer-phone):not(.footer-profile):not(.footer-backups):not(.footer-recap)").addEventListener("click", openHelp);
+    footer.querySelector(".footer-recap").addEventListener("click", () => {
+      if (window.top !== window) parent.postMessage({ conductor: true, type: "cmd", name: "sessionRecap", args: [] }, "*");
+      else if (typeof SessionRecap !== "undefined") SessionRecap.open();
+    });
+    footer.querySelector(".footer-backups").addEventListener("click", () => {
+      if (window.top !== window) parent.postMessage({ conductor: true, type: "cmd", name: "backups", args: [] }, "*");
+      else if (typeof Restore !== "undefined") Restore.open();
+    });
     footer.querySelector(".footer-profile").addEventListener("click", () => {
       if (window.top !== window) parent.postMessage({ conductor: true, type: "cmd", name: "profilePublish", args: [] }, "*");
       else if (typeof ProfilePublish !== "undefined") ProfilePublish.open();

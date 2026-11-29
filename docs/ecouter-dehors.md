@@ -167,7 +167,12 @@ de l'A12 lancé (**conductor-ON**, ou il tourne encore depuis l'installation).
      champs modifiés, bacs, albums ajoutés ;
    - paroles et pochettes nouvelles (fichiers de `datastorage`).
 
-   La fusion se fait champ par champ : ce qui a changé sur le PC entre-temps est gardé. Le serveur de l'A12
+   **L'A12 ne fait qu'ajouter** : il ne peut rien retirer ni effacer dans les données du PC (bacs, albums
+   d'un bac, ★, tier, intensité, thoughts, notes), et une valeur changée sur le PC entre-temps n'est jamais
+   remplacée par celle de l'A12. Juste avant chaque fusion, la collection du PC est copiée dans
+   `datastorage/backups/collection-avant-synchro-AAAAMMJJ-HHMMSS.js` (les 10 dernières, ~2 Mo chacune) : en cas de pépin,
+   conductor. fermé, on remet cette copie à la place de `collection.js`. Seule exception : une ★ retirée sur l'A12 l'est aussi sur le PC (le retrait
+   est noté avec son heure, `unstarred`). Retirer ou supprimer quelque chose : sur le PC. Le serveur de l'A12
    garde la collection telle que le PC l'a envoyée la dernière fois, ce qui permet de savoir exactement ce
    qui a changé sur le téléphone.
 2. **Puis PC → A12, au fil de l'eau** : `datastorage` repart vers l'A12 (seulement ce qui a changé),
@@ -200,6 +205,10 @@ câble ou Tailscale) : arrêtez la musique sur le PC avant de partir.
 **Garde-fous** (après les écoutes perdues du 28 novembre 2026, PC et A12 allumés en même temps avec une
 connexion instable) :
 - une écoute n'est **jamais retirée** par la fusion, d'un côté comme de l'autre ;
+- depuis le 29 novembre (bac et ★ perdus) : **l'A12 ne fait qu'ajouter** sur le PC (voir plus haut), et
+  **une seule page conductor. est active** sur un appareil (`js/single-tab.js`) : un deuxième onglet, une
+  deuxième fenêtre ou l'appli installée ne charge rien et propose « Utiliser ici » ; l'autre page écrit ce
+  qui lui reste et se met en pause. Bonnes pratiques : guide rapide « PC ↔ A12 : les bonnes pratiques » ;
 - la page de l'A12 doit **reprendre la dernière collection envoyée par le PC** avant de pouvoir réécrire
   la sienne. Un onglet resté en arrière-plan sur une ancienne version (Chrome gelé, puis réveillé) ne peut
   plus écraser l'envoi du PC : le serveur refuse l'écriture, la page reprend l'envoi, réapplique ce

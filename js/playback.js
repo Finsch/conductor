@@ -341,6 +341,8 @@
     phoneSyncNow: () => { if (typeof PhoneSync !== "undefined" && PhoneSync.syncNow) PhoneSync.syncNow(); },
     profilePublish: () => { if (typeof ProfilePublish !== "undefined") ProfilePublish.open(); },
     profilePublishNow: () => { if (typeof ProfilePublish !== "undefined" && ProfilePublish.publishNow) ProfilePublish.publishNow(); },
+    backups: () => { if (typeof Restore !== "undefined") { fsOpen(false); Restore.open(); } },
+    sessionRecap: () => { if (typeof SessionRecap !== "undefined") { fsOpen(false); SessionRecap.open(); } },
     // Stockage local (js/sdcard.js) : demandes de la page audio-files
     "sd:add": () => { if (typeof SD !== "undefined") SD.add(); },
     "sd:rescan": id => { if (typeof SD !== "undefined") SD.rescan(id); },
@@ -457,6 +459,31 @@
     queue = [snap.albumId].concat((snap.queue || []).filter(id => id !== snap.albumId && Store.get(id)));
     saveQueue();
     playNextAlbum();
+  }
+  // Lance un morceau précis d'un album (télécommande iPhone) : même album, on saute au morceau ;
+  // sinon l'album remplace celui en cours (la file est gardée). t : titre, pour retrouver le bon morceau.
+  function playTrack(id, i, t) {
+    const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const pick = list => {
+      let k = t ? list.findIndex(x => norm(x.title) === norm(t)) : -1;
+      if (k < 0) k = Math.max(0, Math.min(list.length - 1, i || 0));
+      return list[k] && list[k].src ? k : -1;
+    };
+    if (state && state.albumId === id) {
+      const k = pick(state.tracks);
+      if (k >= 0) loadTrack(k, 0, true);
+      return;
+    }
+    const a = Store.get(id);
+    if (!a) return;
+    albumTracks(a).then(res => {
+      if (!res || !res.tracks.some(x => x.src)) return;
+      const k = pick(res.tracks);
+      playAlbum({
+        albumId: a.id, title: a.title, artist: a.artist, cover: a.cover || "",
+        serverCover: res.serverCover || a.serverCover || "", source: res.source
+      }, res.tracks, k >= 0 ? k : Math.max(0, res.tracks.findIndex(x => x.src)), true);
+    });
   }
   function handoffSnapshot() {
     if (!state) return null;
@@ -2087,6 +2114,11 @@
       COMMANDS.profilePublishNow();
       return;
     }
+    if (e.shiftKey && e.key.toLowerCase() === "r" && !sync) {
+      e.preventDefault();
+      COMMANDS.sessionRecap();
+      return;
+    }
     if (e.shiftKey && e.key.toLowerCase() === "a" && !sync) {
       e.preventDefault();
       COMMANDS.phoneSyncNow();
@@ -2166,7 +2198,7 @@
   window.Playback = {
     audio,
     playAlbum, toggle, next, prev, seek, duration, close,
-    addToQueue, removeFromQueue, moveInQueue, clearQueue, playId, resume, handoffSnapshot,
+    addToQueue, removeFromQueue, moveInQueue, clearQueue, playId, resume, handoffSnapshot, playTrack,
     queue: () => queue.slice(),
     inQueue: id => queue.includes(id),
     state: () => state,

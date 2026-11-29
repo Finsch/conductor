@@ -181,9 +181,9 @@
     const text = el("span", "bc-row-text");
     // Selon le tri : intensité, dernière écoute, nombre d'écoutes (fichier commun, comme la télécommande)
     const info = CollectionCore.sortInfo(a, contentSort);
-    // Date d'ajout au bac (pas notée pour les albums rangés avant : rien)
+    // Date d'ajout au bac : seulement avec le tri « Ajouts récents / anciens » (pas notée pour les albums rangés avant : rien)
     const bac = Store.bac(id) || {};
-    const addedIso = (bac.added && bac.added[a.id]) || "";
+    const addedIso = (String(contentSort).startsWith("bac-added") && bac.added && bac.added[a.id]) || "";
     const w = addedIso ? CollectionCore.whenLabel(addedIso) : "";
     const added = w ? "ajouté " + (/^\d/.test(w) ? "le " + w : w) : "";
     const sub = el("span", "bc-row-artist", a.artist);

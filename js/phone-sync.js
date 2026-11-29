@@ -241,7 +241,11 @@ const PhoneSync = (function () {
       const c = conf();
       const same = base && hash(base) === sig;   // rien de changé sur le téléphone
       if (!same && c.mergedSig !== sig) {
-        stats = Store.mergePhone(parseCollection(base), parseCollection(current));
+        // Copie de la collection d'ici juste avant la fusion (backups/collection-avant-synchro-…)
+        if (typeof Disk !== "undefined" && Disk.syncBackup) await Disk.syncBackup();
+        // L'A12 ne fait qu'ajouter : jamais rien de retiré ou d'effacé dans les données du PC
+        stats = Store.mergePhone(parseCollection(base), parseCollection(current), { addOnly: true });
+        document.dispatchEvent(new CustomEvent("phone:merged", { detail: stats }));   // récap de la session (js/session-recap.js)
         const cc = conf(); cc.mergedSig = sig; saveConf(cc);
       }
     }
@@ -309,6 +313,7 @@ const PhoneSync = (function () {
 
   // Échange complet. opts.app : aussi le code de l'app et les réglages (bouton « Synchroniser »)
   function syncAll(opts) {
+    if (window.SingleTab && !SingleTab.active()) return Promise.resolve(null);   // une autre page est active
     if (syncing) return syncing;
     syncing = (async () => {
       const c = conf();
@@ -409,6 +414,7 @@ const PhoneSync = (function () {
     // Fermeture de l'onglet : tout doit être à jour partout (datastorage, A12).
     // S'il reste quelque chose, Chrome demande confirmation et l'envoi part tout de suite.
     window.addEventListener("beforeunload", e => {
+      if (window.SingleTab && !SingleTab.active()) return;   // page qui cède la main : rien à demander
       const disk = typeof Disk !== "undefined" && Disk.state() === "ready" && Disk.dirty && Disk.dirty();
       const phone = !!conf().token && reachable && (pending || !!syncing);
       if (!disk && !phone) return;

@@ -98,6 +98,69 @@ const MANUALS = [
 
   // ===================================================================
   {
+    id: "quick-sync-rules",
+    quick: true,
+    title: "PC ↔ A12 : les bonnes pratiques",
+    short: "Avant de fermer conductor. sur le PC, avant de sortir, en écoutant sur l'A12 seul : ce qui passe d'un appareil à l'autre, et ce qui ne passe pas.",
+    icon: "sync",
+    time: "1 min",
+    intro: "Règle de la synchro : l'A12 ne fait qu'ajouter. Il ne peut rien retirer ni effacer dans les données du PC (seule exception : une ★ retirée sur l'A12 l'est aussi sur le PC). Le PC ne peut donc plus rien perdre ; il reste à faire partir l'A12 avec la dernière version du PC.",
+    parts: [
+      {
+        title: "Avant de fermer conductor. sur le PC",
+        steps: [
+          {
+            title: "A12 joignable",
+            body: "<p>Serveur de l'A12 lancé (<b>conductor-ON</b>), et wifi, câble (USB tethering) ou Tailscale actif.</p>"
+          },
+          {
+            title: "Synchroniser",
+            body: "<p>Appuyez sur <code>Maj + A</code> et attendez la notification de synchro terminée (en bas à gauche). Puis fermez conductor.</p>",
+            tip: "Oublié ? Rien de perdu sur le PC : l'A12 aura seulement une version un peu plus ancienne pour la sortie."
+          }
+        ]
+      },
+      {
+        title: "Écouter sur l'A12 seul",
+        steps: [
+          {
+            title: "Une seule page conductor.",
+            body: "<p>Sur l'A12, <b>une seule</b> page conductor. ouverte : fermez les autres onglets Chrome (ou l'appli installée en double). Une deuxième page restée ancienne peut renvoyer une vieille collection.</p>"
+          },
+          {
+            title: "Ce qui revient sur le PC",
+            body: "<p>Écoutes et temps d'écoute, thoughts nouvelles ou modifiées, bacs créés, albums ajoutés à un bac, ★ ajoutées <b>ou retirées</b>, tier et intensité choisis (s'ils n'ont pas changé sur le PC entre-temps), notes du journal.</p>"
+          },
+          {
+            title: "Ce qui se fait sur le PC",
+            body: "<p>Retirer un album d'un bac, supprimer un bac, une thought ou une note, enlever un tier ou une intensité : <b>sur le PC</b>. Fait sur l'A12, c'est annulé à la synchro suivante.</p>",
+            tip: "Ne modifiez pas la même chose des deux côtés pendant que l'A12 est déconnecté (le tier d'un même album…) : la valeur du PC gagne."
+          }
+        ]
+      },
+      {
+        title: "Au retour",
+        steps: [
+          {
+            title: "Ouvrir conductor. sur le PC",
+            body: "<p>A12 joignable : la synchro se fait à l'ouverture, puis chaque minute ; <code>Maj + A</code> la force tout de suite (détail : guide « Rapatrier les données de l'A12 »).</p>"
+          },
+          {
+            title: "Recharger la page de l'A12",
+            body: "<p>Restée ouverte, elle reprend seule la version du PC au bout de quelques secondes ; la recharger avant de réécouter dessus est le plus sûr.</p>"
+          },
+          {
+            title: "Quelque chose a disparu ?",
+            body: "<p>Icône <b>Sauvegardes</b> en bas de page (horloge avec une flèche) → choisissez la copie « avant synchro A12 » d'avant la perte : la fenêtre montre ce qui n'existe plus que dans cette copie (bacs, albums rangés, ★, thoughts, écoutes) → <b>Récupérer ce qui manque</b>. Rien de ce qui a été fait depuis n'est enlevé.</p>",
+            tip: "« Tout remplacer par cette copie » (deux touchers) remet la collection exactement comme dans la copie. Dans les deux cas, la collection d'avant est d'abord copiée (« avant restauration »)."
+          }
+        ]
+      }
+    ]
+  },
+
+  // ===================================================================
+  {
     id: "quick-code-a12",
     quick: true,
     title: "Mettre à jour le code et tester sur l'A12",
@@ -718,6 +781,29 @@ const MANUALS = [
         ]
       },
       {
+        title: "iPhone : comme une appli",
+        steps: [
+          {
+            title: "Le dock",
+            body: "<p>En bas, toujours là : le <b>mini-lecteur</b> (morceau, ★, lecture / pause) et quatre onglets, <b>Accueil</b>, <b>Collection</b>, <b>Bacs</b>, <b>Recherche</b>. Toucher le mini-lecteur : le lecteur plein écran monte (karaoké, file, thoughts, minuterie, volume) ; ⌄ ou glisser l'en-tête vers le bas pour le redescendre. Dans le lecteur, toucher le morceau ou l'album ouvre sa page, l'artiste la collection filtrée.</p>",
+            tip: "Gestes : glisser le mini-lecteur à gauche = morceau suivant, à droite = précédent ; glisser depuis le bord gauche de l'écran = retour (page album, genre, bac)."
+          },
+          {
+            title: "Accueil",
+            body: "<p><b>Reprendre</b> (laissé par l'autre appareil, quand rien ne joue), <b>en cours</b>, <b>la sélection du chef</b> (3 albums d'après ce que tu écoutes cette session et l'heure, dont un jamais et un peu écouté ; renouvelée à chaque album lancé), <b>écoutés récemment</b> et <b>les plus écoutés</b> (le titre mène à la collection triée), <b>bacs</b>, et <b>Surprise me</b> (une carte ; re-toucher pour un autre album). Réglages : roue crantée en haut.</p>"
+          },
+          {
+            title: "Collection, bacs, recherche",
+            body: "<p>Collection et bacs : les pages de toujours ; les filtres s'ouvrent par-dessus la liste, avec <b>♥ Favoris</b> et <b>Jamais écouté</b> ; un bac se copie avec l'icône copier. Recherche : les <b>genres</b> en cartes (une carte = la page du genre), ou en tapant, artistes et albums.</p>"
+          },
+          {
+            title: "Page album",
+            body: "<p>Toucher une ligne d'album, partout. <b>Lecture / Pause</b>, file, copier, ♥ ; ⋯ en haut à droite : thoughts (écrire, modifier, supprimer), ranger dans un bac, copier. Toucher un morceau le lance, sa ★ se touche ; année, famille, intensité et styles mènent à la collection filtrée ; tier et intensité se choisissent en bas ; liens Google et Genius ; « Vous aimerez peut-être ».</p>",
+            tip: "Les pochettes sont gardées sur l'iPhone dès qu'elles ont été vues : elles s'affichent tout de suite, même avec une connexion faible."
+          }
+        ]
+      },
+      {
         title: "iPad",
         steps: [
           {
@@ -755,7 +841,7 @@ const MANUALS = [
         steps: [
           {
             title: "Les commandes",
-            body: "<table class=\"mn-table\"><tr><th>Geste / bouton</th><th>Effet</th></tr><tr><td>⏯ ⏮ ⏭</td><td>lecture / pause, titre précédent / suivant</td></tr><tr><td>★</td><td>morceau préféré</td></tr><tr><td>glisser ← → sur la pochette</td><td>titre suivant / précédent</td></tr><tr><td>glisser ↑ ↓ sur la pochette</td><td>volume de conductor., sur 20 (un cran tous les 2 cm environ)</td></tr><tr><td>barre de lecture</td><td>glisser pour avancer / reculer (la lecture y va au lâcher) ; un toucher y va directement</td></tr><tr><td>réglette <b>PC</b></td><td>volume de Windows (ou de Linux)</td></tr><tr><td>micro (à côté de ★)</td><td>paroles à la place de la pochette : la ligne chantée est mise en avant et suit la musique ; toucher une ligne y amène la lecture ; l'écran du téléphone reste allumé tant que les paroles sont affichées. Micro de nouveau : retour à la pochette</td></tr><tr><td>bulle (à côté du micro)</td><td><b>thoughts</b> de l'album en cours : écrire une réflexion (le morceau et la seconde sont notés), relire, modifier et supprimer les précédentes. Elles s'ajoutent à la page album et au journal du PC</td></tr><tr><td>lune (en haut)</td><td><b>minuterie d'arrêt</b> : pause au bout de 15, 30, 45 min, 1 h, ou à la fin de l'album ; le badge montre les minutes restantes</td></tr><tr><td>grille → onglet <b>bacs</b></td><td>tes bacs (A → Z, intensité moyenne ou récents) ; un bac : son intensité moyenne, un tri (comme sur le PC), ses albums (▶ / ≡+, × pour le retirer, ⠿ à glisser pour réordonner) et une barre pour <b>ajouter un album de la collection</b> (titre ou artiste)</td></tr><tr><td>grille (en haut)</td><td><b>collection</b> : une barre de recherche (titre, artiste, genre, label, styles, ressentis, tags ; « + » = et, « / » = ou), tous les tris du PC et les filtres intensité, décennies et genres (par famille, dépliables), avec le nombre d'albums sur chaque choix. Mêmes règles que la page collection du PC, sans pochettes. ▶ lance l'album, ≡+ l'ajoute à la file</td></tr><tr><td>icône file (en haut, avec le nombre d'albums)</td><td>la file d'attente : ▶ lance un album tout de suite (le reste est gardé), × le retire, ⠿ glisser pour le déplacer, « Vider la file »</td></tr></table><p>Sur le PC, <kbd>Alt</kbd> + <kbd>R</kbd> ouvre la fenêtre Télécommande (QR code).</p><p>Tout est synchronisé dans les deux sens : un changement sur le PC s'affiche aussitôt sur le téléphone. Le point vert en haut indique que le PC répond.</p>"
+            body: "<p>Le lecteur (sur iPhone : le lecteur plein écran ; « grille » : iPad et Android, l'iPhone passe par le dock).</p><table class=\"mn-table\"><tr><th>Geste / bouton</th><th>Effet</th></tr><tr><td>⏯ ⏮ ⏭</td><td>lecture / pause, titre précédent / suivant</td></tr><tr><td>★</td><td>morceau préféré</td></tr><tr><td>glisser ← → sur la pochette</td><td>titre suivant / précédent</td></tr><tr><td>glisser ↑ ↓ sur la pochette</td><td>volume de conductor., sur 20 (un cran tous les 2 cm environ)</td></tr><tr><td>barre de lecture</td><td>glisser pour avancer / reculer (la lecture y va au lâcher) ; un toucher y va directement</td></tr><tr><td>réglette <b>PC</b></td><td>volume de Windows (ou de Linux)</td></tr><tr><td>micro (à côté de ★)</td><td>paroles à la place de la pochette : la ligne chantée est mise en avant et suit la musique ; toucher une ligne y amène la lecture ; l'écran du téléphone reste allumé tant que les paroles sont affichées. Micro de nouveau : retour à la pochette</td></tr><tr><td>bulle (à côté du micro)</td><td><b>thoughts</b> de l'album en cours : écrire une réflexion (le morceau et la seconde sont notés), relire, modifier et supprimer les précédentes. Elles s'ajoutent à la page album et au journal du PC</td></tr><tr><td>lune (en haut)</td><td><b>minuterie d'arrêt</b> : pause au bout de 15, 30, 45 min, 1 h, ou à la fin de l'album ; le badge montre les minutes restantes</td></tr><tr><td>grille → onglet <b>bacs</b></td><td>tes bacs (A → Z, intensité moyenne ou récents) ; un bac : son intensité moyenne, un tri (comme sur le PC), ses albums (▶ / ≡+, × pour le retirer, ⠿ à glisser pour réordonner) et une barre pour <b>ajouter un album de la collection</b> (titre ou artiste)</td></tr><tr><td>grille (en haut)</td><td><b>collection</b> : une barre de recherche (titre, artiste, genre, label, styles, ressentis, tags ; « + » = et, « / » = ou), tous les tris du PC et les filtres intensité, décennies et genres (par famille, dépliables), avec le nombre d'albums sur chaque choix. Mêmes règles que la page collection du PC, sans pochettes. ▶ lance l'album, ≡+ l'ajoute à la file</td></tr><tr><td>icône file (en haut, avec le nombre d'albums)</td><td>la file d'attente : ▶ lance un album tout de suite (le reste est gardé), × le retire, ⠿ glisser pour le déplacer, « Vider la file »</td></tr></table><p>Sur le PC, <kbd>Alt</kbd> + <kbd>R</kbd> ouvre la fenêtre Télécommande (QR code).</p><p>Tout est synchronisé dans les deux sens : un changement sur le PC s'affiche aussitôt sur le téléphone. Le point vert en haut indique que le PC répond.</p>"
           },
           {
             title: "Au quotidien",
