@@ -53,6 +53,7 @@
       ["Alt + R", "Télécommande : QR code pour le téléphone"],
       ["Maj + W", "Wrapped : le bilan de l'année"],
       ["Maj + A", "Synchro PC ↔ A12, tout de suite"],
+      ["Maj + P", "Publier le profil public (puis git push)"],
       ["Maj + Z", "Archiver toutes vos données (.zip)"],
       ["O", "Ouvrir la page de l'album en cours de lecture"],
       ["H", "Accueil, tout réinitialisé"],
@@ -359,6 +360,13 @@
       e.preventDefault();
       if (window.top !== window) parent.postMessage({ conductor: true, type: "cmd", name: "phoneSyncNow", args: [] }, "*");
       else if (typeof PhoneSync !== "undefined" && PhoneSync.syncNow) PhoneSync.syncNow();
+      return;
+    }
+    // Maj + P : publier le profil public (dans l'enveloppe : js/profile-publish.js)
+    if (e.shiftKey && e.key.toLowerCase() === "p") {
+      e.preventDefault();
+      if (window.top !== window) parent.postMessage({ conductor: true, type: "cmd", name: "profilePublishNow", args: [] }, "*");
+      else if (typeof ProfilePublish !== "undefined" && ProfilePublish.publishNow) ProfilePublish.publishNow();
       return;
     }
     // Maj + Z : archive complète de vos données (dans l'enveloppe : js/archive.js)

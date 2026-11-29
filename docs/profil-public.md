@@ -60,7 +60,8 @@ Les mêmes guides sont dans les manuels (complet, et « Mettre à jour le profil
 
 ## B. Mettre à jour
 
-1. Dans conductor. : icône **globe** → **Publier** (acceptez si Chrome redemande l'accès au dossier).
+1. Dans conductor. : `Maj + P` (ou icône **globe** → **Publier** ; acceptez si Chrome redemande l'accès
+   au dossier). Un message en bas à gauche donne le bilan.
 2. Dans PowerShell :
    ```powershell
    cd D:\GOLF\discotheque

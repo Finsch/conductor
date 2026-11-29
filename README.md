@@ -33,9 +33,7 @@ The interface is in French.
     - [Wrapped](#wrapped)
     - [Public profile (GitHub Pages)](#public-profile-github-pages)
     - [Data, backups and exports](#data-backups-and-exports)
-  - [Keyboard shortcuts](#keyboard-shortcuts)
   - [Working offline](#working-offline)
-  - [Structure](#structure)
   - [Getting started](#getting-started)
   - [Documentation](#documentation)
   - [Browser support and limits](#browser-support-and-limits)
@@ -249,56 +247,6 @@ Everything is written to `datastorage/` (once the folder is authorised), a fract
 
 ---
 
-## Keyboard shortcuts
-
-`?` shows them in the app. They work anywhere unless noted, and never while typing in a field.
-
-| Key | Action |
-|---|---|
-| `N` | Add an album |
-| `S` | Search |
-| `R` | Surprise me (collection) |
-| `Esc` | Leave a field · back to the collection |
-| `Z` | Reset filters (collection) |
-| `H` | Home, everything reset |
-| `F` | Favourite albums filter (collection) |
-| `E` | Edit the album sheet (album page) |
-| `W` | Thoughts: your notes on the album (album page) |
-| `J` | Today's note (journal page) |
-| `Shift + ← →` | Previous / next page (collection, journal history) |
-| `Space` | Play / pause |
-| `← →` | Previous / next track |
-| `↑ ↓` | Volume up / down (out of 20) |
-| `M` · `0` · `1` | Mute · volume to zero · volume to max |
-| `T` | Queue panel (mini player open) |
-| `Q` | Close the mini player |
-| `Shift + Delete` | Empty the queue (the album playing goes on) |
-| `P` | Full screen |
-| `K` | Karaoke (full screen) |
-| `O` | Open the page of the album playing |
-| `Shift + W` | Wrapped: the year in music |
-| `Shift + A` | Sync PC ↔ A12 now (collection, listens, lyrics, covers; with a message) |
-| `Shift + Z` | Archive all your data (.zip) |
-| `Alt + I` · `Alt + J` · `Alt + U` · `Alt + A` | Insights · Journal · Next up · audio-files |
-| `Alt + G` | Collection |
-| `Alt + C` · `Alt + M` · `Alt + H` | Fiches à compléter · Manuals · Listening history (journal) |
-| `Alt + R` | Remote control window (QR code for the phone) |
-| `Alt + B` | Bacs (album selections) |
-| `B` | Put the album in a bac (album page) |
-| `Alt + T` | Today's journal note (opened or created), from any page |
-| `Alt + S` | Search the journal notes (journal page) |
-| `L` | ★ the track playing (favourite track) |
-| `Shift + F` | ♥ favourite album (album page) |
-| `+` | Add the album to the queue (album page); starts playback if nothing plays |
-| `C` | Copy `[[Artist]] - [[Album]]` of the album playing, ready to paste in a journal note |
-| `V` | Grid / list (collection) |
-| `?` | Help |
-
-Manual lyric sync: `Enter` line starts · `Backspace` undo · `Space` pause · `Esc` cancel.
-Journal note editor: `I` write · `Ctrl+E` preview · `Ctrl+Enter` save.
-
----
-
 ## Working offline
 
 Once albums are in the collection and your files are on a local drive (or the phone is on a USB cable), everything works without internet:
@@ -311,45 +259,6 @@ Once albums are in the collection and your files are on a local drive (or the ph
 - listening on the A12 without the PC: music, lyrics already saved and listens work offline on the phone; the iPhone remote reaches it through Tailscale (needs internet on both) or the same Wi-Fi.
 
 Needs internet: adding an album through the search (Deezer, Discogs) and completing sheets (genres, styles, tracklists), Deezer previews, lyrics never loaded before, covers whose site refused the copy (see *fiches à compléter*), Genius / Wikipedia links. Adding an album from your local folders works offline.
-
----
-
-## Structure
-
-```
-conductor/
-├── app/                    this repo (code)
-│   ├── conductor.html      single-page shell: player, mini player, queue, full screen, disk writes
-│   ├── index.html          collection
-│   ├── pages/              album, artist, journal, nextup, insights, wrapped, complete, library (audio-files),
-│   │                       manuals / manual (step-by-step guides), about
-│   ├── css/style.css
-│   ├── js/                 one file per page, plus shared modules:
-│   │                       data (store), disk (datastorage), playback (engine), sdcard (local folders),
-│   │                       navidrome (phone), lyrics / karaoke, cover-actions, shortcuts, volume,
-│   │                       collection-core (sorts and filters, shared with the phone remote),
-│   │                       phone-sync / phone-dir / phone-mode (conductor. on the A12),
-│   │                       profile-publish / profile-site (public profile on GitHub Pages)…
-│   ├── assets/
-│   ├── tools/              conductor-usb.bat / .ps1 (phone over USB cable: finds its address, opens conductor.),
-│   │                       telecharger_albums.ps1 (downloads album playlists with yt-dlp, one folder per album),
-│   │                       Linux: conductor-usb.sh, telecharger_albums.sh, install-linux.sh (app menu entries),
-│   │                       remote/ (phone remote control: relay.js, start-remote.bat / .sh, point-acces.bat / .sh, public/ page;
-│   │                       mobile.js: phone mode of the relay, for conductor. on the A12),
-│   │                       mobile/install.sh (installs conductor. in Termux, served by the PC's relay)
-│   └── docs/               navidrome-man.md, telecommande.md, daily-tel-usb.md, linux.md, youtube-a-conductor.md, calage-paroles.md, tier-guide.md, ecouter-dehors.md, quick-guides.md, profil-public.md, toolkit.md
-└── datastorage/            your data, outside the repo
-    ├── collection.js       collection, notes, listening time
-    ├── collection.prev.js  previous version (safety net)
-    ├── collection.csv      spreadsheet copy
-    ├── backups/            one copy per day (7 kept)
-    ├── covers/             local covers
-    ├── lyrics/             plain lyrics, per album
-    ├── lyrics-synced/      synced lyrics (.lrc), per album and track
-    └── journal-entries/    journal notes, one .md per day
-```
-
-Keep both folders side by side: the app reads and writes `../datastorage/`.
 
 ---
 

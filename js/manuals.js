@@ -164,7 +164,7 @@ const MANUALS = [
         steps: [
           {
             title: "Publier dans conductor.",
-            body: "<p>Icône <svg class=\"mn-inline-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z\"/></svg> <b>globe</b> en bas de page → <b>Publier</b> (acceptez si Chrome redemande l'accès au dossier).</p>"
+            body: "<p><kbd>Maj</kbd> + <kbd>P</kbd>, ou icône <svg class=\"mn-inline-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z\"/></svg> <b>globe</b> en bas de page → <b>Publier</b> (acceptez si Chrome redemande l'accès au dossier). Un message en bas à gauche donne le bilan.</p>"
           },
           {
             title: "Envoyer sur GitHub",

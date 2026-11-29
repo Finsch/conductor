@@ -340,6 +340,7 @@
     phoneSync: () => { if (typeof PhoneSync !== "undefined") PhoneSync.open(); },
     phoneSyncNow: () => { if (typeof PhoneSync !== "undefined" && PhoneSync.syncNow) PhoneSync.syncNow(); },
     profilePublish: () => { if (typeof ProfilePublish !== "undefined") ProfilePublish.open(); },
+    profilePublishNow: () => { if (typeof ProfilePublish !== "undefined" && ProfilePublish.publishNow) ProfilePublish.publishNow(); },
     // Stockage local (js/sdcard.js) : demandes de la page audio-files
     "sd:add": () => { if (typeof SD !== "undefined") SD.add(); },
     "sd:rescan": id => { if (typeof SD !== "undefined") SD.rescan(id); },
@@ -2079,7 +2080,12 @@
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // Maj + W : le bilan de l'année (wrapped)
-    // Maj + A : synchro PC ↔ A12 ; Maj + Z : archive .zip
+    // Maj + A : synchro PC ↔ A12 ; Maj + P : publier le profil ; Maj + Z : archive .zip
+    if (e.shiftKey && e.key.toLowerCase() === "p" && !sync) {
+      e.preventDefault();
+      COMMANDS.profilePublishNow();
+      return;
+    }
     if (e.shiftKey && e.key.toLowerCase() === "a" && !sync) {
       e.preventDefault();
       COMMANDS.phoneSyncNow();

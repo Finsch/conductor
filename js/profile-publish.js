@@ -11,7 +11,10 @@
 
 const ProfilePublish = (function () {
   if (window.top !== window) {
-    return { open() { parent.postMessage({ conductor: true, type: "cmd", name: "profilePublish", args: [] }, "*"); } };
+    return {
+      open() { parent.postMessage({ conductor: true, type: "cmd", name: "profilePublish", args: [] }, "*"); },
+      publishNow() { parent.postMessage({ conductor: true, type: "cmd", name: "profilePublishNow", args: [] }, "*"); }
+    };
   }
 
   const supported = "showDirectoryPicker" in window;
@@ -402,6 +405,30 @@ const ProfilePublish = (function () {
     render();
   }
 
+  // Maj + P : publier tout de suite, avec un message (fenêtre ouverte s'il manque le dossier)
+  let noteEl = null, noteTimer = 0;
+  function note(text, ms) {
+    if (!noteEl) {
+      noteEl = el("div", "ps-toast");
+      noteEl.setAttribute("role", "status");
+      typeof NotifStack !== "undefined" ? NotifStack.add(noteEl) : document.body.appendChild(noteEl);
+    }
+    noteEl.textContent = text;
+    noteEl.hidden = false;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { noteEl.hidden = true; }, ms || 8000);
+  }
+  async function publishNow() {
+    if (state === "unsupported") { note("Profil public : indisponible dans ce navigateur (Chrome ou Edge)."); return; }
+    if (!target) { open(); return; }
+    if (hasDisk() && Disk.state() !== "ready") note("Profil public : datastorage pas autorisé, les nouvelles pochettes ne seront pas copiées.", 4000);
+    note("Publication du profil…", 60000);
+    await publish();
+    if (error) { note("Profil public : " + error); return; }
+    const last = ls.get(LAST_KEY, null);
+    note("Profil publié : " + (last ? last.report : "") + ".");
+  }
+
   init();
-  return { open, publish, choose, build, state: () => state };
+  return { open, publish, publishNow, choose, build, state: () => state };
 })();
