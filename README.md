@@ -31,6 +31,7 @@ The interface is in French.
     - [Journal](#journal)
     - [Insights and fiches à compléter](#insights-and-fiches-à-compléter)
     - [Wrapped](#wrapped)
+    - [Public profile (GitHub Pages)](#public-profile-github-pages)
     - [Data, backups and exports](#data-backups-and-exports)
   - [Keyboard shortcuts](#keyboard-shortcuts)
   - [Working offline](#working-offline)
@@ -46,7 +47,7 @@ The interface is in French.
 ### Collection
 
 - **Grid or list view**, 20 albums per page, remembered between visits; numbered page buttons (`1 2 3 4 5 … 13`, `Shift + ← →` also turns pages).
-- **List view columns**: year, genre, length, intensity and **listens** ("pas d'écoute", "1 écoute", "12 écoutes"); with the *recently played* sort, a **last listen** column is added ("aujourd'hui", "il y a 3 j", "23 oct.", "jamais").
+- **List view columns**: year, genre, length, intensity and **listens** ("pas d'écoute", "1 écoute", "12 écoutes"); with the *recently played* sort, a **last listen** column is added ("aujourd'hui", "il y a 3 j", "23 oct.", "jamais"). With the *recently added* / *oldest added* sorts, an **added** column gives the date the album joined the collection (same format).
 - **Sort** by date added, title, artist, intensity, release date, length, recently played, number of listens (most / least played), or **random** (a new order at each click; the order stays put while you turn pages or filter).
 - **Filters**: never listened, favourite albums, tier (S / A / B), intensity, genre families (folded by default, unfold to pick genres), decades, on the phone, A–Z letter. `Z` resets the filters, `H` resets everything.
 - **Search** across title, artist, genre, family, styles, moods, tags and label, accents ignored:
@@ -54,7 +55,8 @@ The interface is in French.
   - `radiohead/glass animals` — either one;
   - combinable: `jazz+fusion/ambient`.
 - **Play buttons on covers** (on hover): ▶ plays the album now (the queue is kept; pause/resume on the album playing), "3 lines +" adds it to the queue (green check for 2 s). With nothing playing, a single ▶ starts the album.
-- **Surprise me** (`R`): a random album.
+- **Surprise me** (`R`): a random album among the results.
+- **Copy** (two icons next to *Surprise me*, always there): the first copies the albums of the page shown, the second (stacked copies) the whole list, all pages — one line each (`Album (year) - Artist`), in the chosen order, with or without filters.
 - **Colours**: browse the collection by the dominant colour of the covers (red, orange, yellow, green, turquoise, blue, purple, pink, brown, black, grey, white) — a foldable **Couleurs** section of the filters, one colour at a time (click again to remove it). The colour is computed once per cover, from the local copy in `datastorage/covers/` (so the folder must be authorised), and again when the cover changes.
 - **.txt export** of a search or filter result.
 - **No duplicates**: an album already in the collection (or in next up) is recognised when you add it again — same id, or a close name ("Remastered 2009", "[Deluxe]", "The Beatles" / "Beatles", "feat. …", "&" / "and") — and is not added twice; the add window offers to open its page instead.
@@ -108,7 +110,7 @@ All their albums by release date (with the same ▶ / queue buttons on covers), 
 - **Gapless playback**: the next track is preloaded 30 s before the end and starts exactly when the current one ends.
 - **End of the queue**: when the album playing ends and nothing is queued, the player closes (with the "end of album" sleep timer it pauses on the last track instead).
 - **Several tabs**: only one tab plays and counts listens. A new tab opened while an album plays stays silent and counts nothing; pressing ▶ in it takes over at the same track and second (the other tab pauses), and the phone remote follows the tab that plays. A listen recorded twice (same start) is kept once.
-- **Listen counting**: an album counts as listened when **90 % of its length** was actually played (pauses and skips don't count) **and 90 % of its tracks** were heard (each at least halfway). The **last album of a session** (when the app is closed) counts from 60 % / 60 %, to leave a trace in the history. An album's progress lasts for the session: kept if the page is reloaded, reset when the app is closed. Listening time per day feeds the journal.
+- **Listen counting**: an album counts as listened when **90 % of its length** was actually played (pauses and skips don't count) **and 90 % of its tracks** were heard (each at least halfway). **Progress carries over sessions**: as long as the album stays in the player (not counted yet, no other album started, player not closed), its progress is kept when the app is closed and reopened, going back over tracks adds listening time, and the listen is recorded once, dated from its real start. If the player was closed, the last album counts from 60 % / 60 % at the next opening, to leave a trace in the history. Listening time per day feeds the journal.
 - **Volume** 0–20, remembered.
 - **Media keys and Windows media panel**: the keyboard's play/pause, next and previous keys work even when the browser is in the background, and Windows' volume / media panel shows the track, artist, album and cover (the local cover once `datastorage` is authorised, otherwise the online one).
 
@@ -174,10 +176,11 @@ YouTube → yt-dlp (tools/telecharger_albums.ps1) → TagScanner → WinSCP → 
 conductor. also runs **on the Android phone** (an A12 here), without the PC: Navidrome plays the music in the phone's headphones and the **iPhone controls it** with the usual remote (play / pause, tracks, progress, queue, collection, bacs, thoughts, and the **synced lyrics already saved** in `datastorage`). Listens, listening time and thoughts are saved in a copy of `datastorage` kept on the phone.
 
 - **On the phone (Termux)**: the remote's relay runs in phone mode (`node relay.js --mobile`, `tools/remote/mobile.js`): it serves conductor. itself to Chrome on the phone, reads and writes the phone's copy of `datastorage` (`js/phone-dir.js` mimics Chrome's folder access, which Android lacks, so the disk, lyrics, covers and journal code is unchanged), and relays the remote. A start screen (`js/phone-mode.js`) shows the remote's address, QR code and pairing code and Navidrome's state; one tap on *Commencer* unlocks sound (Chrome needs a gesture), then the screen can go off. Navidrome is pointed at the phone itself (`127.0.0.1:4533`).
-- **Setup from the PC**: footer icon *phone with an arrow* → *Écouter dehors (A12)*. Step 1 shows the install command to type in Termux (`curl -fsSL http://PC:8765/mobile/install.sh | bash`, served by the PC's relay: Node.js, the server in `~/conductor`, Termux:Widget buttons **conductor-dehors** / **conductor-dehors-stop**); step 2 pairs the PC with the phone (the phone's address and the 4-digit code shown by Termux); step 3, **Synchroniser maintenant** (first time, then after each conductor. update), sends `datastorage` (without the daily backups) and the Navidrome connection, while the phone downloads the app code from the PC's relay — only what changed, files removed from the PC are removed from the phone.
-- **Outside**: *conductor-dehors* starts Navidrome, the server and Chrome (the Termux window stays open while it runs); the iPhone reaches the phone through **Tailscale** (`http://100.x.x.x:8765`), whatever the network, as the iPhone usually can't reach devices on its own hotspot. The phone's volume follows the remote with the Termux:API app.
+- **Setup from the PC**: footer icon *phone with an arrow* → *Écouter dehors (A12)*. Step 1 shows the install command to type in Termux (`curl -fsSL http://PC:8765/mobile/install.sh | bash`, served by the PC's relay: Node.js, the server in `~/conductor`, Termux:Widget buttons **conductor-ON** / **conductor-OFF**); step 2 pairs the PC with the phone (the phone's address and the 4-digit code shown by Termux); step 3, **Synchroniser maintenant** (first time, then after each conductor. update), sends `datastorage` (without the daily backups) and the Navidrome connection, while the phone downloads the app code from the PC's relay — only what changed, files removed from the PC are removed from the phone.
+- **Outside**: *conductor-ON* starts Navidrome, the server and Chrome (the Termux window stays open while it runs); the QR code on the phone's screen gives its **Tailscale** address (`http://100.x.x.x:8765`, fixed: bookmark it); the remote stays on Tailscale and only falls back to the phone's local address on the iPhone's hotspot when Tailscale stops answering (tunnels, no internet), going back to Tailscale as soon as it answers again (retried every 20 s). The phone's volume follows the remote with the Termux:API app.
 - **One-time Android settings**: Android 12+ kills Termux's background programs (the "phantom process killer"): lifted once from the PC with `adb`; battery set to *Unrestricted* for Chrome, Termux and Tailscale; Tailscale with no exit node, without Tailscale DNS, *Always-on VPN*.
-- **Back home, sync** — automatic as soon as the phone answers the PC (USB tethering or the same Wi-Fi): when conductor. opens on the PC, what was done on the phone comes back **first** (listens without duplicates, listening time per day, thoughts, journal notes, ★ and other edited fields, bacs, added albums, new lyrics and covers), merged field by field so changes made on the PC meanwhile are kept. The phone's server keeps the collection as the PC last sent it (`~/conductor/.sync-base-collection.js`), so the PC knows exactly what changed outside. Then `datastorage` goes back to the phone as it changes (about 20 s after each save, like the Drive backup); conductor. open on the phone picks up the new collection at once. Closing the PC tab while something isn't written to `datastorage`, the phone or Google Drive yet: Chrome asks for confirmation and the sync starts right away. Outside, everything is saved on the phone only (no Drive, no internet needed).
+- **Back home, sync** — automatic as soon as the phone answers the PC (USB tethering or the same Wi-Fi): when conductor. opens on the PC, what was done on the phone comes back **first** (listens without duplicates, listening time per day, thoughts, journal notes, ★ and other edited fields, bacs, added albums, new lyrics and covers), merged field by field so changes made on the PC meanwhile are kept. The phone's server keeps the collection as the PC last sent it (`~/conductor/.sync-base-collection.js`), so the PC knows exactly what changed outside. Then `datastorage` goes back to the phone as it changes (about 20 s after each save); conductor. open on the phone picks up the new collection at once. Closing the PC tab while something isn't written to `datastorage` or sent to the phone yet: Chrome asks for confirmation and the sync starts right away. Outside, everything is saved on the phone only (no Drive, no internet needed).
+- **Pick up where the other left off** (`js/handoff.js`): each device notes where it is (album, track, position, queue, listening progress) and sends it to the phone's server, the meeting point (the PC with its sync token, the A12 locally): right away on pause, track or album change and when the player closes, every 60 s while playing. Opening conductor. on the other device (or coming back to it), if the music was stopped more recently over there: a **Reprendre ici** card (bottom right on the PC, at the bottom on the A12). It reloads the album with this device's sources, same track (by title), same second, same queue; an album started on one device and finished on the other counts as one listen. × to ignore it.
 
 Everyday steps in short (update the phone, bring its data back, start outside): `docs/quick-guides.md`, also the *quick guide* section at the top of the app's manuals. Full setup guide with every pitfall met along the way (PC address, Windows firewall, `.\adb` in PowerShell, `unauthorized`, Android killing Termux, Tailscale cutting the phone's internet, `192.0.0.4`…): `docs/ecouter-dehors.md`, also in the app's manuals.
 
@@ -213,8 +216,21 @@ The year in music, computed from your listens (offline). `Shift + W`, or **wrapp
 - **Contents**: listening hours and full days (with the difference from the previous year), albums and artists listened to, new albums added; the album of the year and the top 10; top artists (hours), families and genres (clickable: filter or search the collection, with "retour au wrapped").
 - **Month by month**: hover a bar for hours and albums, click it for the month's wrap (top 5, families, top genres, average intensity); top 3 of each season below.
 - **Records**: busiest day, longest streak, favourite time of day, most played decade, fastest adopted album, most loyal album (most consecutive months); the least played albums of the collection; the year in one sentence (moods, intensity, genres by season).
+- **Outside · at home**: when some listens of the year were made on the A12 (conductor-ON), a section compares the A12 and the PC: share of hours and listens, top 3 on each side, days out, favourite time outside, the most "nomad" album, the genre of the outdoors. Listens made on the A12 are tagged `device: "a12"` (also when they come back through the sync); older ones count for the PC.
 - **Demo**: when the previous year has no listens, a "démo" tab shows a full wrapped built from invented listens of your collection (nothing is saved).
 - An album counts as listened when the player counted a listen (see [Playback](#playback)); "albums écoutés" counts different albums, not launches.
+
+### Public profile (GitHub Pages)
+
+A small read-only website generated from your collection, Bandcamp-style, to host on GitHub Pages (globe icon at the bottom of every page).
+
+- **Pages**: the collection grid (search, sorts, filters by family, tier and ♥ favourites), one page per album (cover, details, tracklist with ★ favourite tracks, thoughts, bacs, Google and MusicBrainz links), the bacs (with their own covers) and all thoughts; "last listened" in the header.
+- **Copy**: each card has a button that copies `Artiste - Album (Année)`; on an album page, **Copier** (plus **Google** and **MusicBrainz** links); on a bac page, **Copier la liste** copies one line per album.
+- **Bac descriptions**: optional, written on the bac page in conductor. (**Ajouter une description**), shown under the bac name in the app and on the public profile.
+- **You choose what is public**: listens, thoughts, tiers, favourite tracks, next-up albums, and each bac. Journal notes, listening time, audio files and lyrics are never published.
+- **Publishing**: pick once the local folder of the GitHub repository (`git clone`), then **Publier** writes `index.html`, `site.css`, `site.js`, `data.js`, `covers/` (covers shrunk to 500 px, only new ones are written; unused ones are removed) and `.nojekyll`. Then `git add -A`, `git commit -m "profil"`, `git push` in PowerShell. The site also opens from the disk (file://) to check it before pushing.
+- **Reminder**: a week after the last publication, a notice on the collection ("profil · dernière mise à jour il y a 8 jours", **mettre à jour →**), once per opening of the app; it disappears as soon as you publish. After publishing, the window lists the four git commands, one per line, each with its own copy button.
+- Code: `js/profile-site.js` (the published site), `js/profile-publish.js` (window and generator), `js/profile-notice.js` (reminder). Guide: `docs/profil-public.md` and in the manuals.
 
 ### Data, backups and exports
 
@@ -227,9 +243,9 @@ Everything is written to `datastorage/` (once the folder is authorised), a fract
 - `lyrics/` and `lyrics-synced/` — plain and synced lyrics;
 - `journal-entries/` — one Markdown note per day.
 
-**Google Drive backup** — the cloud icon in the footer. With *Google Drive for desktop* installed, your Drive is a folder of the PC (`G:\Mon Drive`): pick a folder there once (e.g. `Mon Drive\conductor`) and conductor. keeps an up-to-date copy of `datastorage` in it (`…\conductor\datastorage`), which Drive then uploads (right away, or when the internet is back). Only new or changed files are copied; files removed from `datastorage` are removed from the copy. Runs at start-up, about a minute after each save and every 15 minutes; the window shows the last sync and offers *Synchroniser maintenant*, *Changer de dossier* and *Tout recopier*. Like `datastorage`, Chrome asks again for access once per session (on the click after the `datastorage` one); a red dot on the icon flags an error (Drive closed, folder moved). Step-by-step guide: `docs/sauvegarde-drive.md` (also in the app's manuals). To restore: copy the `datastorage` folder from the Drive next to `app/`.
+**Google Drive backup** — not handled by conductor.: add the `datastorage` folder to the *Google Drive for desktop* app (Preferences → My Computer → Add folder), which keeps it backed up. To restore: copy `datastorage` back next to `app/`.
 
-**One-off archive** — `Shift + A` puts the whole `datastorage` folder, the app code (without `.git` or downloaded audio) and the browser-side settings (phone addresses, preferences) into a single dated `.zip` (`conductor-archive-2026-10-22.zip`), saved wherever you choose: USB stick, external drive. No compression (covers already are), a few seconds. The `app` folder is picked once at the first archive (then one "Autoriser" click per session). To restore: unzip — `app` and `datastorage` side by side make a complete `conductor/` (see `LISEZ-MOI.txt` inside).
+**One-off archive** — `Shift + Z` puts the whole `datastorage` folder, the app code (without `.git` or downloaded audio) and the browser-side settings (phone addresses, preferences) into a single dated `.zip` (`conductor-archive-2026-10-22.zip`), saved wherever you choose: USB stick, external drive. No compression (covers already are), a few seconds. The `app` folder is picked once at the first archive (then one "Autoriser" click per session). To restore: unzip — `app` and `datastorage` side by side make a complete `conductor/` (see `LISEZ-MOI.txt` inside).
 
 ---
 
@@ -261,7 +277,8 @@ Everything is written to `datastorage/` (once the folder is authorised), a fract
 | `K` | Karaoke (full screen) |
 | `O` | Open the page of the album playing |
 | `Shift + W` | Wrapped: the year in music |
-| `Shift + A` | Archive all your data (.zip) |
+| `Shift + A` | Sync PC ↔ A12 now (collection, listens, lyrics, covers; with a message) |
+| `Shift + Z` | Archive all your data (.zip) |
 | `Alt + I` · `Alt + J` · `Alt + U` · `Alt + A` | Insights · Journal · Next up · audio-files |
 | `Alt + G` | Collection |
 | `Alt + C` · `Alt + M` · `Alt + H` | Fiches à compléter · Manuals · Listening history (journal) |
@@ -311,7 +328,8 @@ conductor/
 │   │                       data (store), disk (datastorage), playback (engine), sdcard (local folders),
 │   │                       navidrome (phone), lyrics / karaoke, cover-actions, shortcuts, volume,
 │   │                       collection-core (sorts and filters, shared with the phone remote),
-│   │                       drive-sync (Google Drive backup), phone-sync / phone-dir / phone-mode (conductor. on the A12)…
+│   │                       phone-sync / phone-dir / phone-mode (conductor. on the A12),
+│   │                       profile-publish / profile-site (public profile on GitHub Pages)…
 │   ├── assets/
 │   ├── tools/              conductor-usb.bat / .ps1 (phone over USB cable: finds its address, opens conductor.),
 │   │                       telecharger_albums.ps1 (downloads album playlists with yt-dlp, one folder per album),
@@ -319,7 +337,7 @@ conductor/
 │   │                       remote/ (phone remote control: relay.js, start-remote.bat / .sh, point-acces.bat / .sh, public/ page;
 │   │                       mobile.js: phone mode of the relay, for conductor. on the A12),
 │   │                       mobile/install.sh (installs conductor. in Termux, served by the PC's relay)
-│   └── docs/               navidrome-man.md, telecommande.md, daily-tel-usb.md, linux.md, youtube-a-conductor.md, calage-paroles.md, tier-guide.md, sauvegarde-drive.md, ecouter-dehors.md, quick-guides.md, toolkit.md
+│   └── docs/               navidrome-man.md, telecommande.md, daily-tel-usb.md, linux.md, youtube-a-conductor.md, calage-paroles.md, tier-guide.md, ecouter-dehors.md, quick-guides.md, profil-public.md, toolkit.md
 └── datastorage/            your data, outside the repo
     ├── collection.js       collection, notes, listening time
     ├── collection.prev.js  previous version (safety net)
@@ -359,7 +377,7 @@ Keep both folders side by side: the app reads and writes `../datastorage/`.
 | `docs/tier-guide.md` | What S / A / B tiers mean |
 | `docs/quick-guides.md` | Quick guide for the A12: updating the phone (PC → A12, from plugging the cable), bringing its data back (A12 → PC, from scratch), starting conductor. on the A12 with the iPhone remote — also at the top of the app's manuals |
 | `docs/ecouter-dehors.md` | Listening on the A12 without the PC, controlled from the iPhone: install from the PC, pairing, sending, Android settings (adb, phantom process killer, battery), Tailscale, outside routine, and a troubleshooting table of every issue met |
-| `docs/sauvegarde-drive.md` | Setting up the Google Drive backup: Google Drive for desktop, choosing the folder, daily use, restoring |
+| `docs/profil-public.md` | Publishing the public profile on GitHub Pages: Git, public repository, Pages settings, `git clone`, what is published, updating (`git add` / `commit` / `push`), bac descriptions |
 | `docs/toolkit.md` | Services used, costs |
 
 All guides are in French. They are also built into the app as step-by-step pages (book icon at the bottom of every page), next to an **About** page that presents the project to newcomers.

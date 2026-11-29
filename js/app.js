@@ -295,7 +295,7 @@
       return b;
     }));
 
-    // Alphabet (tri Titre ou Artiste A → Z)
+    // Alphabet (tri Album ou Artiste A → Z)
     const field = letterField();
     document.getElementById("letter-group").hidden = !field;
     if (field) {
@@ -462,11 +462,15 @@
     return row;
   }
 
-  // Écoutes : toujours ; dernière écoute : en plus avec le tri « Écouté récemment »
+  // Écoutes : toujours ; dernière écoute : en plus avec le tri « Écouté récemment » ; date d'ajout :
+  // en plus avec les tris « Ajouts récents / anciens »
   const PLAYS_COL = { cls: "row-plays", label: "Écoutes", value: a => { const n = Core.playCount(a); return n ? n + (n > 1 ? " écoutes" : " écoute") : "pas d'écoute"; } };
   const LAST_COL = { cls: "row-last", label: "Dernière écoute", short: "Dern. écoute", value: a => { const l = Core.lastPlay(a); return l ? Core.whenLabel(l) : "jamais"; } };
+  const ADDED_COL = { cls: "row-added", label: "Ajout", value: a => { const d = Core.addedAt(a); return d ? Core.whenLabel(d) : ""; } };
   function extraColumns() {
-    return state.sort === "listened-desc" ? [PLAYS_COL, LAST_COL] : [PLAYS_COL];
+    if (state.sort === "listened-desc") return [PLAYS_COL, LAST_COL];
+    if (state.sort === "added-desc" || state.sort === "added-asc") return [PLAYS_COL, ADDED_COL];
+    return [PLAYS_COL];
   }
 
   // Genre (vue liste) : recherche dans la collection, filtres remis à zéro
@@ -612,11 +616,11 @@
 
   // ---------- Copier la liste ----------
   // Une ligne par album : "Titre (année) - Artiste", dans l'ordre du tri choisi,
-  // tous les résultats (pas seulement la page affichée), copiés dans le presse-papiers.
+  // les albums de la page affichée seulement, copiés dans le presse-papiers.
 
   const exportBtn = document.getElementById("export-btn");
-  let lastResults = [];
-  let copiedTimer = null;
+  let lastResults = [];   // tous les résultats (Surprise me)
+  let pageResults = [];   // la page affichée (copier)
 
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -639,25 +643,30 @@
     if (!ok) throw new Error("copie refusée");
   }
 
-  exportBtn.addEventListener("click", () => {
-    const lines = lastResults.map(a => {
+  // Deux boutons : la page affichée, ou toute la liste (tous les résultats, toutes pages)
+  const exportAllBtn = document.getElementById("export-all-btn");
+  const copyTimers = new Map();
+  function copyAlbums(btn, list, idleTitle) {
+    const lines = list.map(a => {
       const y = yearOf(a);
       return a.title + (y ? " (" + y + ")" : "") + " - " + a.artist;
     });
     const n = lines.length;
     copyText(lines.join("\n")).then(() => {
-      exportBtn.classList.add("is-done");
-      exportBtn.title = n + " album" + (n > 1 ? "s" : "") + " copié" + (n > 1 ? "s" : "") + " dans le presse-papiers";
+      btn.classList.add("is-done");
+      btn.title = n + " album" + (n > 1 ? "s" : "") + " copié" + (n > 1 ? "s" : "") + " dans le presse-papiers";
     }).catch(() => {
-      exportBtn.title = "Copie impossible : le navigateur l'a refusée";
+      btn.title = "Copie impossible : le navigateur l'a refusée";
     }).finally(() => {
-      clearTimeout(copiedTimer);
-      copiedTimer = setTimeout(() => {
-        exportBtn.classList.remove("is-done");
-        exportBtn.title = "Copier la liste (album (année) - artiste)";
-      }, 1800);
+      clearTimeout(copyTimers.get(btn));
+      copyTimers.set(btn, setTimeout(() => {
+        btn.classList.remove("is-done");
+        btn.title = idleTitle;
+      }, 1800));
     });
-  });
+  }
+  exportBtn.addEventListener("click", () => copyAlbums(exportBtn, pageResults, "Copier les albums de cette page (album (année) - artiste)"));
+  exportAllBtn.addEventListener("click", () => copyAlbums(exportAllBtn, lastResults, "Copier toute la liste, toutes pages (album (année) - artiste)"));
 
   // ---------- Surprise me ----------
   // Un album au hasard parmi les résultats affichés (recherche + filtres, toutes
@@ -731,10 +740,11 @@
     renderStats(all, albums);
     renderFilters(all, q);
 
-    // Export .txt : seulement après une recherche ou un filtre
+    // Copier : toujours là (filtres ou pas), pour les albums de la page affichée
     lastResults = albums;
-    exportBtn.hidden = !(q || state.genres.size || state.decades.size || state.colors.size || state.filesOnly || state.favOnly || state.neverOnly ||
-      state.intensities.size || state.letter) || !albums.length;
+    pageResults = shown;
+    exportBtn.hidden = !shown.length;
+    exportAllBtn.hidden = !albums.length;
 
     viewBtns.forEach(b => {
       b.classList.toggle("is-active", b.dataset.view === state.view);

@@ -141,6 +141,9 @@
     document.title = bac.name + " · bacs · conductor.";
     if (!$("bc-name").querySelector("input")) $("bc-name").textContent = bac.name;
     $("bc-meta").textContent = meta(albums, true);
+    const desc = $("bc-desc");
+    if (!desc.querySelector("textarea")) { desc.textContent = bac.description || ""; desc.hidden = !bac.description; }
+    $("bc-describe").textContent = bac.description ? "Modifier la description" : "Ajouter une description";
     $("bc-list").classList.toggle("is-sorted", contentSort !== "manual");
     if ($("bc-reshuffle")) $("bc-reshuffle").hidden = contentSort !== "random";
     mosaic($("bc-mosaic"), albums, bac);
@@ -428,6 +431,31 @@
       else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); }
     });
     input.addEventListener("blur", () => { if (input.isConnected) done(true); });
+  });
+
+  // Description (facultative, sur place) : Ctrl + Entrée ou clic ailleurs pour garder, Échap pour annuler
+  $("bc-describe").addEventListener("click", () => {
+    const box = $("bc-desc");
+    if (box.querySelector("textarea")) { box.querySelector("textarea").focus(); return; }
+    const input = el("textarea", "field bc-desc-field");
+    input.value = Store.bac(id).description || "";
+    input.maxLength = 1000;
+    input.rows = 3;
+    input.placeholder = "Quelques mots sur ce bac : l'idée, l'ambiance, quand l'écouter… (visible aussi sur le profil public)";
+    box.hidden = false;
+    box.replaceChildren(input);
+    input.focus();
+    const done = save => {
+      if (!input.isConnected) return;
+      if (save) Store.updateBac(id, { description: input.value });
+      box.replaceChildren();
+      renderOne();
+    };
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); done(true); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); }
+    });
+    input.addEventListener("blur", () => done(true));
   });
 
   // Supprimer : un premier clic arme, le second supprime

@@ -347,6 +347,8 @@ const Store = (function () {
 
   // Temps d'écoute par jour (journal) : { "AAAA-MM-JJ": secondes }
   const LISTEN_KEY = "conductor01.listening";
+  // conductor. ouvert sur l'A12 (servi par son serveur, Chrome Android) : ses écoutes sont marquées « a12 »
+  const ON_A12 = /^https?:$/.test(location.protocol) && /^\/app\//.test(location.pathname) && /Android/.test(navigator.userAgent);
 
   // Bacs : listes d'albums ordonnées (comme une playlist, mais d'albums)
   //   [{ id, name, albums: [albumId…], cover?, coverAlbum?, createdAt, updatedAt }]
@@ -408,6 +410,9 @@ const Store = (function () {
   // Sans base (premier échange) : seulement des ajouts sûrs (écoutes, thoughts, temps d'écoute du
   // jour le plus grand, notes plus récentes, albums inconnus ici).
   const J = v => JSON.stringify(v === undefined ? null : v);
+  // Écoute venue du téléphone sans appareil (version d'avant) : marquée « a12 »
+  const isPlay = x => x && typeof x === "object" && x.startedAt !== undefined && x.at && x.tracks !== undefined;
+  const fromPhone = x => isPlay(x) && !x.device ? Object.assign({}, x, { device: "a12" }) : x;
   const itemKey = x => x && typeof x === "object" ? (x.id || x.startedAt || x.loggedAt || x.at || null) : (typeof x === "string" ? "s:" + x : null);
   function mergeList(pc, base, phone) {
     pc = Array.isArray(pc) ? pc : [];
@@ -417,10 +422,12 @@ const Store = (function () {
     const b = new Map((base || []).map(x => [itemKey(x), x]));
     const ph = new Map(phone.map(x => [itemKey(x), x]));
     let out = pc.slice();
-    if (base) out = out.filter(x => !(b.has(itemKey(x)) && !ph.has(itemKey(x))));      // retirés sur le téléphone
+    // Retirés sur le téléphone. Sauf les écoutes : jamais retirées par la fusion (une collection
+    // restée ancienne d'un côté ne doit pas effacer les écoutes faites de l'autre)
+    if (base) out = out.filter(x => isPlay(x) || !(b.has(itemKey(x)) && !ph.has(itemKey(x))));
     const idx = new Map(out.map((x, i) => [itemKey(x), i]));
     for (const [k, x] of ph) {
-      if (!idx.has(k)) { out.push(x); continue; }                                       // ajouté sur le téléphone
+      if (!idx.has(k)) { out.push(fromPhone(x)); continue; }                            // ajouté sur le téléphone
       if (base && b.has(k) && J(b.get(k)) !== J(x)) out[idx.get(k)] = x;               // modifié sur le téléphone
     }
     if (out.some(x => x && x.at && x.startedAt)) out.sort((x, y) => String(x.at).localeCompare(String(y.at)));   // écoutes : dans l'ordre
@@ -460,7 +467,10 @@ const Store = (function () {
       if (!ph || !ph.id) continue;
       const pc = byId.get(ph.id), b = baseById.get(ph.id);
       if (!pc) {
-        if (!b) { albums.push(ph); byId.set(ph.id, ph); stats.albums++; stats.plays += (ph.plays || []).length; }
+        if (!b) {
+          if (Array.isArray(ph.plays)) ph.plays = ph.plays.map(fromPhone);
+          albums.push(ph); byId.set(ph.id, ph); stats.albums++; stats.plays += (ph.plays || []).length;
+        }
         continue;                                                   // supprimé ici depuis : on le laisse
       }
       mergeRecord(pc, b || (base ? null : null), ph, stats);
@@ -698,7 +708,7 @@ const Store = (function () {
       saveCrates(list);
       return bac;
     },
-    // patch : { name } ou { albums: [ids…] } (ordre compris)
+    // patch : { name }, { albums: [ids…] } (ordre compris), { description }, { cover }, { coverAlbum }
     updateBac(id, patch) {
       const list = loadCrates();
       const bac = list.find(c => c.id === id);
@@ -719,6 +729,8 @@ const Store = (function () {
       }
       if ("cover" in patch) { if (patch.cover) bac.cover = patch.cover; else delete bac.cover; }
       if ("coverAlbum" in patch) { if (patch.coverAlbum) bac.coverAlbum = patch.coverAlbum; else delete bac.coverAlbum; }
+      // Description (facultative) : vide = retirée ; publiée aussi sur le profil public
+      if ("description" in patch) { const d = String(patch.description || "").trim().slice(0, 1000); if (d) bac.description = d; else delete bac.description; }
       bac.updatedAt = new Date().toISOString();
       saveCrates(list);
       return bac;
@@ -941,6 +953,7 @@ const Store = (function () {
       const entry = albums.find(a => a.id === id);
       if (!entry) return null;
       const rec = Object.assign({ at: new Date().toISOString() }, play);
+      if (ON_A12 && !rec.device) rec.device = "a12";   // écoute faite dehors (wrapped : A12 · PC)
       // Filet de sécurité (deux onglets…) : une écoute complète ne peut pas finir moins de 80 % de sa
       // durée après la précédente du même album → doublon, ignoré
       const prev = (entry.plays || [])[(entry.plays || []).length - 1];

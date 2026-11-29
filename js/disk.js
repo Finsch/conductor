@@ -109,7 +109,7 @@ const Disk = window.top !== window ? frameDisk() : (function () {
         await flushLyrics();
         dirty = false;
         writeError = "";
-        document.dispatchEvent(new Event("disk:written"));   // sauvegarde Drive (js/drive-sync.js)
+        document.dispatchEvent(new Event("disk:written"));   // envoi vers l'A12 (js/phone-sync.js)
       } catch (e) {
         console.warn("datastorage :", e);
         writeError = "Écriture impossible dans datastorage : " + (e.message || e.name);
@@ -518,7 +518,7 @@ const Disk = window.top !== window ? frameDisk() : (function () {
       bar = document.createElement("div");
       bar.className = "disk-bar";
       bar.setAttribute("role", "status");
-      document.body.appendChild(bar);
+      (typeof NotifStack !== "undefined" ? NotifStack.add(bar) : document.body.appendChild(bar));   // pile en bas à gauche (enveloppe)
     }
     const parts = [];
     let show = true;

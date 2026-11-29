@@ -31,6 +31,18 @@ module.exports = function mobile({ APP, ROOT, HERE, getPin, log }) {
   // Collection du téléphone telle que le PC l'a lue à sa dernière synchro : en reprenant la
   // collection renvoyée par le PC, la page du téléphone réapplique ce qu'elle a fait depuis
   const PULLED_FILE = path.join(ROOT, ".sync-pulled-collection.js");
+  // Reprise de la lecture d'un appareil à l'autre (js/handoff.js) : { pc: {...}, a12: {...} }, où
+  // chacun en était (album, morceau, position, file d'attente). Le PC écrit « pc », l'A12 « a12 ».
+  const RESUME_FILE = path.join(ROOT, ".resume.json");
+  const readResume = () => { try { return JSON.parse(fs.readFileSync(RESUME_FILE, "utf8")) || {}; } catch (e) { return {}; } };
+  async function putResume(device, body) {
+    const snap = JSON.parse(body.toString("utf8") || "null");
+    if (!snap || typeof snap !== "object") throw Object.assign(new Error("reprise illisible"), { code: "EINVAL" });
+    const all = readResume();
+    all[device] = Object.assign(snap, { device, received: new Date().toISOString() });
+    await writeFile(RESUME_FILE, JSON.stringify(all));
+    return all;
+  }
   // Change à chaque collection reçue du PC : la page du téléphone la recharge alors
   let stamp = Date.now();
   try { fs.mkdirSync(DATA, { recursive: true }); } catch (e) {}
@@ -131,7 +143,11 @@ module.exports = function mobile({ APP, ROOT, HERE, getPin, log }) {
     const route = url.pathname;
     try {
       if (route === "/api/ping") return json(res, 200, { ok: true, mobile: true });
-      if (route === "/api/sync-stamp") return json(res, 200, { stamp });
+      // push : signature de la dernière collection envoyée par le PC. La page du téléphone la reprend
+      // (fusion avec ce qu'elle a fait depuis) avant de pouvoir réécrire collection.js
+      if (route === "/api/sync-stamp") return json(res, 200, { stamp, push: (sync.files.data["collection.js"] || {}).sig || "" });
+      if (route === "/api/resume" && req.method === "GET") return json(res, 200, readResume());
+      if (route === "/api/resume" && req.method === "PUT") return json(res, 200, await putResume("a12", await readBody(req, 262144)));
       if (route === "/api/sync-pulled") {
         const t = await fs.promises.readFile(PULLED_FILE, "utf8").catch(() => null);
         return json(res, 200, { text: t });
@@ -161,6 +177,14 @@ module.exports = function mobile({ APP, ROOT, HERE, getPin, log }) {
       if (route === "/api/file" && (req.method === "GET" || req.method === "HEAD")) return sendFile(res, full, req);
       if (route === "/api/file" && req.method === "PUT") {
         const body = await readBody(req, 64 * 1048576);
+        // Page du téléphone restée sur une ancienne collection (onglet gelé en arrière-plan, réveillé
+        // après un envoi du PC) : elle écraserait la collection du PC, et le PC croirait ensuite que
+        // ses écoutes ont été supprimées ici. Refusé tant qu'elle n'a pas repris l'envoi du PC.
+        const push = (sync.files.data["collection.js"] || {}).sig || "";
+        const adopted = url.searchParams.get("adopted");
+        if (p === "collection.js" && adopted !== null && push && adopted !== push) {
+          return json(res, 409, { error: "collection du PC pas encore reprise", stale: true });
+        }
         const mtime = await writeFile(full, body);
         return json(res, 200, { ok: true, mtime: Math.round(mtime) });
       }
@@ -211,6 +235,9 @@ module.exports = function mobile({ APP, ROOT, HERE, getPin, log }) {
         return reply(200, { token });
       }
       if (!sync.tokens[req.headers["x-conductor-sync"] || ""]) return reply(401, { error: "Jeton inconnu : refaites l'appairage." });
+      // Reprise de la lecture : où en est l'A12, et où en est le PC
+      if (route === "/api/sync/resume" && req.method === "GET") return reply(200, readResume());
+      if (route === "/api/sync/resume" && req.method === "PUT") return reply(200, await putResume("pc", await readBody(req, 262144)));
 
       const root = url.searchParams.get("root");
       const base = ROOTS[root];

@@ -26,14 +26,14 @@ Aucun serveur en ligne, aucun abonnement, rien de payant.
 | **Navidrome** (+ ffmpeg, taglib) | A12, dans Termux | Sert vos MP3/FLAC en wifi ou par câble USB (titres, pochettes, paroles, flux audio) |
 | **Node.js** (facultatif) | PC | Fait tourner le relais de la télécommande (`tools/remote`) |
 | **Tailscale** (facultatif) | PC + téléphone qui pilote (+ A12 pour écouter dehors) | Relie le téléphone au PC en 4G ou sur un autre wifi (télécommande ; a besoin d'internet, sinon point d'accès du PC : `tools/remote/point-acces.bat`) ; dehors, relie l'iPhone à l'A12 |
-| **Termux:Widget** (facultatif) | A12 | Boutons d'accueil : Navidrome et le serveur d'envoi (conductor), ou conductor. sur le téléphone (conductor-dehors) |
+| **Termux:Widget** (facultatif) | A12 | Boutons d'accueil : Navidrome et le serveur d'envoi (conductor), ou conductor. sur le téléphone (conductor-ON) |
 | **openssh** (`sshd`) | A12, dans Termux | Reçoit les fichiers envoyés par WinSCP |
 | **WinSCP** (facultatif) | PC | Envoie des dossiers d'albums vers le téléphone (SFTP, par le câble USB) ; Linux : gestionnaire de fichiers en `sftp://` |
 | **yt-dlp + ffmpeg** (facultatif) | PC | Téléchargent les albums depuis YouTube (`tools/telecharger_albums.ps1`) |
 | **TagScanner** (facultatif) | PC | Corrige les tags de tout un album d'un coup avant l'envoi ; Linux : Kid3 |
 | **Android SDK Platform-Tools** (une fois) | PC | `adb`, pour lever la limite d'Android qui coupe Termux (écouter dehors, `docs/ecouter-dehors.md`) |
 | **Termux:API** (facultatif) | A12 | Volume de l'A12 depuis la télécommande, quand conductor. tourne sur le téléphone |
-| **Google Drive pour ordinateur** (facultatif) | PC | Fait du Drive un dossier du PC : conductor. y tient une copie de `datastorage` (gratuit jusqu'à 15 Go ; `docs/sauvegarde-drive.md`) |
+| **Google Drive pour ordinateur** (facultatif) | PC | Sauvegarde : ajoutez le dossier `datastorage` aux dossiers sauvegardés par l'appli Google Drive (gratuit jusqu'à 15 Go) ; conductor. ne s'en occupe pas |
 
 Pour le site lui-même, rien d'autre à installer sur le PC. Sous Linux : `docs/linux.md`. Parcours complet d'un nouvel album : `docs/youtube-a-conductor.md`.
 
@@ -45,11 +45,11 @@ Pour le site lui-même, rien d'autre à installer sur le PC. Sous Linux : `docs/
 | `datastorage/collection.prev.js` | Version précédente (sécurité) |
 | `datastorage/covers/` | Pochettes en local |
 | `datastorage/lyrics/` | Paroles enregistrées (un fichier par album) |
-| Google Drive (si activé) | Copie à jour de tout `datastorage` |
+| Google Drive (si le dossier y est ajouté) | Copie de tout `datastorage`, tenue à jour par l'appli Google Drive |
 | Navigateur (localStorage) | Copie de travail de la collection · réglages Navidrome (jeton) · préférences d'affichage |
 | Téléphone | Vos fichiers audio (seule copie) |
 
-À sauvegarder : le dossier `datastorage` (et vos fichiers audio sur le téléphone). Le plus simple : la **sauvegarde Google Drive** (icône nuage du pied de page), qui tient une copie de `datastorage` à jour dans votre Drive — voir `docs/sauvegarde-drive.md`. Pour une copie ponctuelle sur une clé ou un disque externe : `Maj + A` → un `.zip` daté de tout `datastorage`, du code de l'app et des réglages du navigateur.
+À sauvegarder : le dossier `datastorage` (et vos fichiers audio sur le téléphone). Le plus simple : ajouter le dossier `datastorage` à l'appli **Google Drive pour ordinateur** (Préférences → Mon ordinateur → Ajouter un dossier), qui le sauvegarde en continu. Pour une copie ponctuelle sur une clé ou un disque externe : `Maj + Z` → un `.zip` daté de tout `datastorage`, du code de l'app et des réglages du navigateur.
 
 ## 4. Sans internet
 

@@ -218,6 +218,19 @@
     -webkit-user-select: text; user-select: text;
   }
   .cat-input:focus { border-color: var(--muted); }
+  /* Croix pour vider la recherche (celle de Safari n'apparaît pas toujours sur iPhone) */
+  .cat-wrap { position: relative; display: block; }
+  .cat-wrap .cat-input { padding-right: 46px; }
+  .cat-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+  .cat-clear {
+    position: absolute; top: 0; right: 0; width: 44px; height: 44px;
+    display: grid; place-items: center; color: var(--muted);
+  }
+  .cat-clear span {
+    width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 15px; line-height: 1; color: #161616; background: var(--muted);
+  }
+  .cat-clear[hidden] { display: none; }
 
   /* Collection : tri et filtres (intensité, décennies, genres), sans pochettes */
   .cl-bar { display: flex; align-items: center; gap: 8px; padding: 0 20px 10px; }
@@ -455,9 +468,13 @@
     /* Paroles : grandes, alignées à gauche ; la ligne chantée nette, les autres plus floues en s'éloignant */
     /* Flou des lignes éloignées : texte transparent + ombre floue de la même couleur. (Un vrai « filter:
        blur » faisait apparaître des barres violettes dans Safari sur iPad : défaut d'affichage de WebKit.) */
+    /* Lignes voisines de la ligne chantée : nettes. Un flou très léger (moins de 1 px) se dessinait en
+       pointillés dans Safari ; le flou commence donc à 2 lignes, plus marqué, et change d'un coup
+       (pas de transition sur l'ombre, dont les rayons intermédiaires faisaient le même défaut). */
     #remote.is-ly .ly-line { font-size: 36px; line-height: 1.2; margin-bottom: 26px; opacity: 0.28;
-      color: transparent; text-shadow: 0 0 calc(var(--d, 0) * 0.6px) var(--text);
-      transition: opacity 0.3s, transform 0.3s, text-shadow 0.3s; }
+      color: transparent; text-shadow: 0 0 calc((var(--d, 2) - 1) * 1.5px) var(--text);
+      transition: opacity 0.3s, transform 0.3s; }
+    #remote.is-ly .ly-line.is-near { color: var(--text); text-shadow: none; }
     #remote.is-ly .ly-line.is-past { opacity: 0.38; }
     #remote.is-ly .ly-line.is-now { opacity: 1; color: var(--text); text-shadow: none; transform: none; }
     #remote.is-ly .ly-line.is-gap { font-size: 28px; }
@@ -717,8 +734,8 @@
   // ne répond plus, on essaie les autres en parallèle (ex. icône « wifi » ouverte en 4G : bascule sur Tailscale).
   // 2) Connexion « fantôme » (réseau changé, téléphone sorti de veille) : plus aucun message depuis 7 s → on
   // la remplace. 3) Commandes faites pendant la coupure : gardées 8 s et envoyées à la reconnexion.
-  // 4) Ouverte par Tailscale (marque-page 100.x) : dès que l'adresse locale (partage de l'iPhone) répond,
-  // on bascule dessus. La télécommande ne dépend alors plus d'internet (tunnels, zones blanches).
+  // 4) Tailscale d'abord (QR code et marque-page 100.x) : le réseau local (partage de l'iPhone) ne
+  // prend le relais que quand Tailscale ne répond plus ; Tailscale revenu, il reprend la main.
 
   const ADDRS_KEY = "conductor-remote-addrs";
   let base = "";               // "" : l'adresse de la page ; sinon http://autre-adresse:port
@@ -777,15 +794,10 @@
         if (urls.length === socks.length && socks.every(o => o.sock.readyState === 3)) { finish(null); fail(); }
       };
     };
-    // L'adresse de la page d'abord, les autres un peu après : elle gagne quand elle répond.
-    // Page ouverte par Tailscale : les adresses locales d'abord (pas besoin d'internet), Tailscale ensuite.
-    let first = [urls[0]], later = urls.slice(1), gap = 700;
-    if (isTs(urls[0])) {
-      const loc = later.filter(u => !isTs(u));
-      if (loc.length) { first = loc; later = [urls[0], ...later.filter(isTs)]; gap = 400; }
-    }
-    first.forEach(tryUrl);
-    me.stagger = setTimeout(() => later.forEach(tryUrl), gap);
+    // L'adresse de la page d'abord (Tailscale, par défaut), les autres un peu après : elle gagne
+    // quand elle répond ; le réseau local ne prend le relais que si elle ne répond pas.
+    tryUrl(urls[0]);
+    me.stagger = setTimeout(() => urls.slice(1).forEach(tryUrl), 700);
     // Une adresse injoignable peut ne jamais répondre : abandon au bout de 5 s
     me.timer = setTimeout(() => { if (!me.done) { finish(null); fail(); } }, 5000);
   }
@@ -827,28 +839,27 @@
     schedule();
   }
 
-  // Connectée par Tailscale : on essaie en douce les adresses locales ; la première qui répond remplace
-  // la connexion (l'A12 continue de jouer, la télécommande se recale en une seconde).
+  // Passée sur le réseau local faute de Tailscale : on réessaie Tailscale en douce toutes les 20 s ;
+  // dès qu'il répond, il reprend la main (l'A12 continue de jouer, la télécommande se recale).
   let probing = null;
-  function probeLocal() {
+  function probeTailscale() {
     if (!ws || ws.readyState !== 1 || !authed || document.hidden || probing || attempt) return;
     const cur = base || location.origin;
-    if (!isTs(cur)) return;
-    const locals = savedAddrs().filter(u => u !== cur && !isTs(u) && !/\/\/(127\.|localhost)/.test(u));
-    if (!locals.length) return;
+    if (isTs(cur)) return;
+    const tss = [...new Set([location.origin].concat(savedAddrs()))].filter(u => u !== cur && isTs(u));
+    if (!tss.length) return;
     const me = probing = { socks: [] };
     const end = winner => {
       clearTimeout(me.timer);
       me.socks.forEach(s => { if (s !== winner) { s.onopen = s.onclose = null; try { s.close(); } catch (e) {} } });
       if (probing === me) probing = null;
     };
-    locals.forEach(u => {
+    tss.forEach(u => {
       let s;
       try { s = new WebSocket(u.replace(/^http/, "ws") + "/ws"); } catch (e) { return; }
       me.socks.push(s);
       s.onerror = () => {};
-      // Toutes les adresses locales refusent : fin de l'essai (le prochain peut repartir tout de suite)
-      s.onclose = () => { if (probing === me && me.socks.length === locals.length && me.socks.every(o => o.readyState === 3)) end(null); };
+      s.onclose = () => { if (probing === me && me.socks.length === tss.length && me.socks.every(o => o.readyState === 3)) end(null); };
       s.onopen = () => {
         if (probing !== me) { try { s.close(); } catch (e) {} return; }
         end(s);
@@ -862,7 +873,7 @@
     });
     me.timer = setTimeout(() => end(null), 4000);
   }
-  setInterval(probeLocal, 15000);
+  setInterval(probeTailscale, 20000);
 
   function saveAddrs(list) {
     if (!Array.isArray(list) || !list.length) return;
@@ -873,7 +884,7 @@
     authed = true;
     setStale(false);
     saveAddrs(m.addrs);
-    setTimeout(probeLocal, 1500);
+    setTimeout(probeTailscale, 1500);
     // Commandes faites pendant la coupure (récentes seulement)
     const now = Date.now();
     offline.splice(0).forEach(c => { if (now - c.at < 8000) ws.send(JSON.stringify({ type: "cmd", name: c.name, value: c.value })); });
@@ -888,7 +899,7 @@
     }
     else if (m.type === "paired") { token = m.token; try { localStorage.setItem(TOKEN_KEY, token); } catch (err) {} welcomed(m); showRemote(); vibrate(20); }
     else if (m.type === "welcome") { welcomed(m); showRemote(); }
-    else if (m.type === "addrs") { saveAddrs(m.addrs); setTimeout(probeLocal, 500); }
+    else if (m.type === "addrs") { saveAddrs(m.addrs); setTimeout(probeTailscale, 500); }
     else if (m.type === "pair-error") { showPair(); $("pair-err").textContent = m.reason || "Code refusé."; $("pin").select(); vibrate(60); }
     else if (m.type === "state") {
       msg = m;
@@ -1387,6 +1398,7 @@
       kids[n].classList.toggle("is-now", n === i);
       kids[n].classList.toggle("is-past", n < i);
       kids[n].style.setProperty("--d", String(Math.min(Math.abs(n - i), 5)));   // flou selon la distance (iPad, karaoké)
+      kids[n].classList.toggle("is-near", Math.abs(n - i) <= 1);                 // voisines : nettes
     }
     if (Date.now() - lyUserScroll > 4000) {
       const el = kids[Math.max(0, i)];
@@ -1574,6 +1586,32 @@
   $("cl-more").addEventListener("click", () => { cl.shown += CL_PAGE; renderCollection(); });
   // Recherche : mêmes règles que la page collection du PC (« + » = et, « / » = ou)
   let clTimer = 0;
+  // Barres de recherche : une croix pour les vider (apparaît dès qu'il y a du texte)
+  document.querySelectorAll("input.cat-input").forEach(input => {
+    const wrap = document.createElement("span");
+    wrap.className = "cat-wrap";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "cat-clear";
+    x.setAttribute("aria-label", "Vider la recherche");
+    x.innerHTML = "<span>×</span>";
+    x.hidden = true;
+    wrap.appendChild(x);
+    const sync = () => { x.hidden = !input.value; };
+    input.addEventListener("input", sync);
+    // Vidée par le code (album ajouté au bac…) : la croix suit
+    setInterval(sync, 500);
+    x.addEventListener("pointerdown", e => e.preventDefault());   // le clavier reste ouvert
+    x.addEventListener("click", () => {
+      input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+      sync();
+    });
+  });
+
   $("cl-q").addEventListener("input", () => {
     clearTimeout(clTimer);
     clTimer = setTimeout(() => { cl.q = $("cl-q").value; cl.shown = CL_PAGE; renderCollection(); $("cl-body").scrollTop = 0; }, 150);

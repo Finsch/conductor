@@ -59,7 +59,7 @@ const PhoneMode = (function () {
     const nav = await navidromeOk();
     rows.push(el("p", "pm-line " + (nav ? "is-ok" : "is-warn"),
       nav === null ? "Navidrome : pas encore réglé (faites « Envoyer vers le téléphone » depuis le PC)."
-        : nav ? "Navidrome : prêt." : "Navidrome ne répond pas : lancez-le dans Termux (bouton conductor-dehors)."));
+        : nav ? "Navidrome : prêt." : "Navidrome ne répond pas : lancez-le dans Termux (bouton conductor-ON)."));
     if (addr && info) {
       rows.push(el("p", "pm-line", "Télécommande, sur l'iPhone :"));
       rows.push(el("p", "pm-addr", addr.url.replace(/^http:\/\//, "")));
@@ -113,27 +113,42 @@ const PhoneMode = (function () {
 
   // ---------- Collection reçue du PC ----------
   // Pendant la synchro, le PC envoie sa collection (fusionnée avec ce qui a été fait ici) : la page
-  // la reprend tout de suite, sans quoi elle réécrirait l'ancienne au prochain enregistrement.
+  // la reprend, puis réapplique ce qu'elle a fait depuis le dernier passage du PC. Repère : la
+  // signature de l'envoi (pas l'heure), gardée une fois reprise ; vérifiée au démarrage, toutes les
+  // 4 s, au retour au premier plan, et quand le serveur refuse une écriture (envoi pas encore repris).
+  const ADOPT_KEY = "conductor01.phone.adopted";
   function watchSync() {
-    let last = null;
-    setInterval(async () => {
+    let busy = false;
+    const parse = t => t ? JSON.parse(t.replace(/^[\s\S]*?window\.CONDUCTOR_DATA\s*=\s*/, "").replace(/;\s*$/, "")) : null;
+    async function check() {
+      if (busy) return;
+      busy = true;
       try {
-        const { stamp } = await (await fetch("/api/sync-stamp", { cache: "no-store" })).json();
-        if (last !== null && stamp !== last) {
-          const parse = t => t ? JSON.parse(t.replace(/^[\s\S]*?window\.CONDUCTOR_DATA\s*=\s*/, "").replace(/;\s*$/, "")) : null;
+        const { push } = await (await fetch("/api/sync-stamp", { cache: "no-store" })).json();
+        let adopted = "";
+        try { adopted = localStorage.getItem(ADOPT_KEY) || ""; } catch (e) {}
+        if (push && push !== adopted) {
           // Ce qu'il y a ici maintenant, et ce que le PC a lu à son passage : la différence a été
           // faite ici depuis (écoute finie, temps d'écoute…) et doit survivre à la reprise
           const mine = { albums: Store.raw(), notes: Store.notes(), listening: Store.listening(), bacs: Store.bacs() };
           const pulled = parse((await (await fetch("/api/sync-pulled", { cache: "no-store" })).json()).text);
-          const data = parse(await (await fetch("/datastorage/collection.js?t=" + stamp, { cache: "no-store" })).text());
-          if (Store.adoptData(data)) {
+          const data = parse(await (await fetch("/datastorage/collection.js?t=" + Date.now(), { cache: "no-store" })).text());
+          if (data && Store.adoptData(data)) {
             window.CONDUCTOR_DATA = data;
             if (pulled) Store.mergePhone(pulled, mine);   // réapplique ce qui a été fait ici depuis
           }
+          try { localStorage.setItem(ADOPT_KEY, push); } catch (e) {}
+          if (typeof Disk !== "undefined" && Disk.changed) Disk.changed();   // écriture refusée avant : on la refait
         }
-        last = stamp;
-      } catch (e) {}
-    }, 4000);
+      } catch (e) {
+      } finally {
+        busy = false;
+      }
+    }
+    check();
+    setInterval(check, 4000);
+    window.addEventListener("phone:stale-write", () => setTimeout(check, 200));
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
   }
 
   // Réglages appliqués au plus tôt (avant la reprise de la lecture)

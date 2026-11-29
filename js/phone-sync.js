@@ -12,7 +12,10 @@
 
 const PhoneSync = (function () {
   if (window.top !== window) {
-    return { open() { parent.postMessage({ conductor: true, type: "cmd", name: "phoneSync", args: [] }, "*"); } };
+    return {
+      open() { parent.postMessage({ conductor: true, type: "cmd", name: "phoneSync", args: [] }, "*"); },
+      syncNow() { parent.postMessage({ conductor: true, type: "cmd", name: "phoneSyncNow", args: [] }, "*"); }
+    };
   }
 
   const CONF_KEY = "conductor01.phone.sync";   // { addr, token, last, report }
@@ -297,7 +300,7 @@ const PhoneSync = (function () {
   // Petit message en bas à droite (ce qui est revenu de l'A12)
   let toastEl = null, toastTimer = 0;
   function toast(text) {
-    if (!toastEl) { toastEl = el("div", "ps-toast"); toastEl.setAttribute("role", "status"); document.body.appendChild(toastEl); }
+    if (!toastEl) { toastEl = el("div", "ps-toast"); toastEl.setAttribute("role", "status"); (typeof NotifStack !== "undefined" ? NotifStack.add(toastEl) : document.body.appendChild(toastEl)); }
     toastEl.textContent = text;
     toastEl.hidden = false;
     clearTimeout(toastTimer);
@@ -315,7 +318,7 @@ const PhoneSync = (function () {
       render();
       try {
         if (!(await findPhone())) {
-          if (opts && opts.manual) error = "L'A12 ne répond pas : serveur lancé dans Termux (conductor-dehors), câble ou même wifi ?";
+          if (opts && opts.manual) error = "L'A12 ne répond pas : serveur lancé dans Termux (conductor-ON), câble ou même wifi ?";
           return;
         }
         // 1. A12 → PC
@@ -360,6 +363,20 @@ const PhoneSync = (function () {
     return syncing;
   }
   const send = () => syncAll({ app: true, manual: true });
+  // Maj + A : synchro PC ↔ A12 tout de suite (collection, écoutes, paroles, pochettes ; pas le code
+  // de l'app : bouton « Synchroniser maintenant »), avec un message
+  async function syncNow() {
+    if (onPhone) return;
+    if (!conf().token) { open(); return; }
+    toast("Synchro PC ↔ A12…");
+    if (syncing) await syncing;
+    const before = conf().last || "";
+    await syncAll({ manual: true });
+    const c = conf();
+    if (error) toast("Synchro PC ↔ A12 : " + error);
+    else if (c.last && c.last !== before) toast("Synchro PC ↔ A12 : " + (c.report || "à jour") + ".");
+    else if (pending) toast("Synchro PC ↔ A12 : reçu ; envoi vers l'A12 dès que datastorage est autorisé.");
+  }
 
   // Automatique : PC seulement (pas sur le téléphone lui-même), une fois appairé
   const onPhone = typeof PhoneDir !== "undefined" && PhoneDir.likely;
@@ -389,20 +406,18 @@ const PhoneSync = (function () {
       if (ready && !wasReady && pending && reachable) syncAll();
       wasReady = ready;
     }, 2000);
-    // Fermeture de l'onglet : tout doit être à jour partout (datastorage, A12, Google Drive).
+    // Fermeture de l'onglet : tout doit être à jour partout (datastorage, A12).
     // S'il reste quelque chose, Chrome demande confirmation et l'envoi part tout de suite.
     window.addEventListener("beforeunload", e => {
       const disk = typeof Disk !== "undefined" && Disk.state() === "ready" && Disk.dirty && Disk.dirty();
-      const drive = typeof DriveSync !== "undefined" && DriveSync.pending && DriveSync.pending();
       const phone = !!conf().token && reachable && (pending || !!syncing);
-      if (!disk && !drive && !phone) return;
-      const what = [disk && "datastorage", phone && "A12", drive && "Google Drive"].filter(Boolean).join(", ");
+      if (!disk && !phone) return;
+      const what = [disk && "datastorage", phone && "A12"].filter(Boolean).join(", ");
       toast("Synchronisation en cours (" + what + ") : fermez l'onglet dans quelques secondes.");
       (async () => {
         if (disk) await Disk.writeNow();
         const jobs = [];
         if (phone || disk) jobs.push(syncAll());
-        if (typeof DriveSync !== "undefined" && DriveSync.flush && (drive || disk)) jobs.push(DriveSync.flush());
         await Promise.allSettled(jobs);
         toast("Tout est synchronisé : vous pouvez fermer l'onglet.");
       })();
@@ -485,7 +500,7 @@ const PhoneSync = (function () {
 
     // 3. Synchro
     rows.push(el("h3", "ps-step", "3. Synchroniser"));
-    rows.push(el("p", "hint", "Automatique quand l'A12 répond (câble USB ou même wifi, conductor-dehors lancé) : à l'ouverture de conductor., ce qui a été fait sur le téléphone (écoutes, temps d'écoute, thoughts, notes, paroles…) revient ici d'abord ; ensuite, chaque changement repart vers le téléphone. Le bouton envoie aussi le code de l'app et la connexion à Navidrome (après une mise à jour de conductor.)."));
+    rows.push(el("p", "hint", "Automatique quand l'A12 répond (câble USB ou même wifi, conductor-ON lancé) : à l'ouverture de conductor., ce qui a été fait sur le téléphone (écoutes, temps d'écoute, thoughts, notes, paroles…) revient ici d'abord ; ensuite, chaque changement repart vers le téléphone. Le bouton envoie aussi le code de l'app et la connexion à Navidrome (après une mise à jour de conductor.)."));
     const state = c.token ? (reachable ? "A12 connecté" : "A12 injoignable pour l'instant") : "pas encore relié";
     rows.push(el("p", "ps-line", state + " · dernière synchro : " + ago(c.last) + (c.report && c.last ? " · " + c.report : "")));
     if (progress) rows.push(el("p", "ds-progress", progress));
@@ -514,8 +529,18 @@ const PhoneSync = (function () {
     render();
   }
 
+  // Requête vers l'A12 avec le jeton (js/handoff.js) : null si pas appairé ou injoignable
+  async function api(method, path, body) {
+    const c = conf();
+    if (onPhone || !c.token || !c.addr) return null;
+    try {
+      const r = await req(method, path, body, c.token, 6000);
+      return r.status === 200 ? r.json : null;
+    } catch (e) { return null; }
+  }
+
   return {
-    open, send, syncAll,
+    open, send, syncAll, api, syncNow,
     // Fermeture de l'onglet : reste-t-il quelque chose à envoyer à l'A12 ?
     pending: () => !onPhone && !!conf().token && reachable && (pending || !!syncing)
   };

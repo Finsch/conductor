@@ -115,19 +115,19 @@
   const SORTS = [
     { id: "added-desc",   label: "Ajouts récents",          fn: (a, b) => addedAt(b).localeCompare(addedAt(a)) },
     { id: "added-asc",    label: "Ajouts anciens",          fn: (a, b) => addedAt(a).localeCompare(addedAt(b)) },
-    { id: "title",        label: "Titre A → Z",             fn: byText("title") },
-    { id: "artist",       label: "Artiste A → Z",           fn: (a, b) => byText("artist")(a, b) || byNumber(yearOf, 1)(a, b) },
-    { id: "aggro-desc",   label: "Intensité, forte → douce",  fn: byNumber(a => a.aggressivity || null, -1) },
-    { id: "aggro-asc",    label: "Intensité, douce → forte",  fn: byNumber(a => a.aggressivity || null, 1) },
-    { id: "year-desc",    label: "Sortie récente",          fn: byNumber(yearOf, -1) },
-    { id: "year-asc",     label: "Sortie ancienne",         fn: byNumber(yearOf, 1) },
-    { id: "length-desc",  label: "Durée, longue → courte",  fn: byNumber(durationOf, -1) },
-    { id: "length-asc",   label: "Durée, courte → longue",  fn: byNumber(durationOf, 1) },
     // Date de la dernière écoute comptée par le lecteur ; jamais écoutés : à la fin (ajouts récents d'abord)
     { id: "listened-desc", label: "Écouté récemment",       fn: (a, b) => (!lastPlay(a)) - (!lastPlay(b)) || lastPlay(b).localeCompare(lastPlay(a)) || addedAt(b).localeCompare(addedAt(a)) },
     // À égalité : la plus récente d'abord / l'ajout le plus ancien d'abord
     { id: "plays-desc",   label: "Le plus écouté",          fn: (a, b) => playCount(b) - playCount(a) || lastPlay(b).localeCompare(lastPlay(a)) },
     { id: "plays-asc",    label: "Le moins écouté",         fn: (a, b) => playCount(a) - playCount(b) || addedAt(a).localeCompare(addedAt(b)) },
+    { id: "aggro-asc",    label: "Intensité, douce → forte",  fn: byNumber(a => a.aggressivity || null, 1) },
+    { id: "aggro-desc",   label: "Intensité, forte → douce",  fn: byNumber(a => a.aggressivity || null, -1) },
+    { id: "title",        label: "Album A → Z",             fn: byText("title") },
+    { id: "artist",       label: "Artiste A → Z",           fn: (a, b) => byText("artist")(a, b) || byNumber(yearOf, 1)(a, b) },
+    { id: "length-asc",   label: "Durée, courte → longue",  fn: byNumber(durationOf, 1) },
+    { id: "length-desc",  label: "Durée, longue → courte",  fn: byNumber(durationOf, -1) },
+    { id: "year-desc",    label: "Sortie récente",          fn: byNumber(yearOf, -1) },
+    { id: "year-asc",     label: "Sortie ancienne",         fn: byNumber(yearOf, 1) },
     // Re-cliquer (ou ↻) : reshuffle(), un nouvel ordre
     { id: "random",       label: "Aléatoire",               fn: byRandom }
   ];
@@ -214,7 +214,7 @@
     { id: "manual",         label: "Ordre du bac",   fn: null },
     { id: "bac-added-desc", label: "Ajouts récents", fn: bac => (a, b) => bacAddedAt(bac, b).localeCompare(bacAddedAt(bac, a)) },
     { id: "bac-added-asc",  label: "Ajouts anciens", fn: bac => (a, b) => bacAddedAt(bac, a).localeCompare(bacAddedAt(bac, b)) }
-  ].concat(["artist", "aggro-asc", "aggro-desc", "length-desc", "length-asc", "listened-desc", "plays-desc", "plays-asc", "random"]
+  ].concat(["listened-desc", "plays-desc", "plays-asc", "aggro-asc", "aggro-desc", "title", "artist", "length-asc", "length-desc", "random"]
     .map(id => { const s = SORTS.find(x => x.id === id); return { id, label: s.label, fn: () => s.fn }; }));
   // albums : dans l'ordre du bac ; renvoie une copie triée (tri stable : l'ordre du bac départage)
   function sortBac(albums, bac, id) {

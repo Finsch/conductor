@@ -47,6 +47,21 @@
     return y;
   }
 
+  // Horodatage ISO → « mardi 3 novembre 2026 à 21h40 » (jour, date et heure locales)
+  const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+  // « 2026-10-15 » → « jeudi 15 octobre 2026 » (date seule)
+  function formatDay(str) {
+    const [y, m, d] = String(str || "").split("-").map(Number);
+    if (!d) return formatDate(str);
+    return DAYS[new Date(y, m - 1, d).getDay()] + " " + formatDate(str);
+  }
+  function formatWhen(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return "";
+    const day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    return DAYS[d.getDay()] + " " + formatDate(day) + " à " + String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
+  }
+
   // 224 → "03:44"
   function mmss(sec) {
     sec = Math.max(0, Math.round(sec || 0));
@@ -717,21 +732,27 @@
     const plays = album.plays || [];
     const last = plays.length ? plays[plays.length - 1] : null;
     const parts = [plays.length
-      ? plural(plays.length, "écoute") + " · dernière le " + formatDate(last.at.slice(0, 10))
+      ? plural(plays.length, "écoute") + " · dernière le " + formatWhen(last.at)
       : "Pas encore écouté ici"];
     $("a-plays").textContent = parts.join(" · ");
     $("a-plays").title = "Une écoute = " + Math.round(ALBUM_SHARE * 100) + " % de la durée réellement écoutée et " +
       Math.round(ALBUM_SHARE * 100) + " % des morceaux (chacun au moins à moitié), avec le lecteur. " +
-      "Dernier album avant de fermer l'application : 60 %.";
+      "La progression continue d'une session à l'autre tant que l'album reste dans le lecteur (pas d'autre album lancé, lecteur pas fermé). " +
+      "Lecteur fermé avant la fin : l'album compte dès 60 % à l'ouverture suivante.";
   }
 
   function renderLogs() {
-    const logs = (album.logs || []).slice().reverse();
+    let logs = (album.logs || []).slice().reverse();
+    // Ajouté sans « log » (bibliothèque du téléphone, fichiers, import…) : la date d'ajout de la fiche
+    if (!logs.length && album.addedAt) logs = [{ loggedAt: album.addedAt }];
     $("a-logs").replaceChildren(...logs.map(log => {
       const li = el("li", "log");
       const head = el("p", "log-head");
       // Un log = un ajout (avec note / commentaire), pas une écoute
-      head.appendChild(el("span", null, log.date ? "Ajouté le " + formatDate(log.date) : "Ajouté"));
+      // Avec l'heure quand l'ajout l'a notée (loggedAt, même jour que la date d'ajout), sinon la date seule
+      const at = log.loggedAt ? formatWhen(log.loggedAt) : "";
+      const when = at && (!log.date || at.startsWith(formatDay(log.date) + " à")) ? at : log.date ? formatDay(log.date) : "";
+      head.appendChild(el("span", null, when ? "Ajouté le " + when : "Ajouté"));
       if (log.rating) head.appendChild(el("span", "log-stars", "★".repeat(log.rating) + "☆".repeat(5 - log.rating)));
       li.appendChild(head);
       if (log.review) li.appendChild(el("p", "log-review", log.review));

@@ -40,6 +40,6 @@
   close.addEventListener("click", () => { box.hidden = true; });
   box.append(text, go, close);
   box.hidden = false;
-  // Archive faite (bouton ci-dessus, pied de page ou Maj + A) : le rappel disparaît
+  // Archive faite (bouton ci-dessus, pied de page ou Maj + Z) : le rappel disparaît
   window.addEventListener("storage", e => { if (e.key === "conductor01.archive.last" && e.newValue) box.hidden = true; });
 })();

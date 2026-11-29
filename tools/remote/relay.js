@@ -208,7 +208,9 @@ function addresses() {
     if (!v6.length) Object.keys(routeIps6).slice(0, 1).forEach(ip => list.push({ name: "reseau6", ip, tailscale: false, hotspot: false,
       kind: "wifi", label: "Réseau (IPv6)", url: "http://[" + ip + "]:" + PORT }));
   }
-  const rank = { wifi: 0, hotspot: 1, tailscale: 2, autre: 3, usb: 4 };
+  // Téléphone (--mobile) : Tailscale d'abord (adresse fixe : QR code, marque-page), le réseau local en
+  // secours ; PC : le wifi d'abord
+  const rank = MOBILE ? { tailscale: 0, wifi: 1, hotspot: 2, autre: 3, usb: 4 } : { wifi: 0, hotspot: 1, tailscale: 2, autre: 3, usb: 4 };
   return list.sort((a, b) => rank[a.kind] - rank[b.kind]);
 }
 

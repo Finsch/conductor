@@ -164,7 +164,7 @@ Appui long sur l'accueil → Widgets → **Termux:Widget** : boutons **conductor
 **conductor-stop** (arrête tout). Rien ne s'ouvre ? Paramètres → Applications → Termux →
 **Apparaître au-dessus** → autoriser.
 
-Avec l'installation « écouter dehors » (`docs/ecouter-dehors.md`), le bouton **conductor-dehors** fait la même
+Avec l'installation « écouter dehors » (`docs/ecouter-dehors.md`), le bouton **conductor-ON** fait la même
 chose (Navidrome + serveur SSH) et active en plus la synchro A12 ↔ PC : il peut remplacer **conductor**.
 
 ### 5. Fin de session

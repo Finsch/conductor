@@ -7,8 +7,8 @@
 #   curl -fsSL http://ADRESSE-DU-PC:8765/mobile/install.sh | bash
 #
 # Installe Node.js, le serveur de conductor. (relais en mode --mobile) dans ~/conductor, et deux
-# boutons Termux:Widget : conductor-dehors (lance Navidrome, le serveur, le serveur SSH et Chrome) et
-# conductor-dehors-stop. Le code complet de l'app et datastorage arrivent ensuite avec
+# boutons Termux:Widget : conductor-ON (lance Navidrome, le serveur, le serveur SSH et Chrome) et
+# conductor-OFF. Le code complet de l'app et datastorage arrivent ensuite avec
 # « Envoyer vers le téléphone » depuis le PC. Relancer ce script met le serveur à jour.
 
 set -e
@@ -37,7 +37,7 @@ cat > "$HOME/conductor/start.sh" <<'EOS'
 #!/data/data/com.termux/files/usr/bin/bash
 # conductor. dehors : Navidrome + serveur de conductor. + Chrome.
 # La fenêtre Termux reste ouverte tant que conductor. tourne : Android (et Termux) arrêtent les
-# programmes lancés depuis une fenêtre qui se ferme. Pour tout arrêter : bouton conductor-dehors-stop
+# programmes lancés depuis une fenêtre qui se ferme. Pour tout arrêter : bouton conductor-OFF
 # (ou « exit » dans cette fenêtre).
 termux-wake-lock
 # Accès au stockage du téléphone (la musique) : Android peut le retirer à Termux
@@ -45,7 +45,7 @@ if ! ls "$HOME/storage/shared" >/dev/null 2>&1; then
   echo ""
   echo "  !! Termux n'a plus accès au stockage du téléphone : Navidrome ne pourra pas lire la musique."
   echo "     Tapez termux-setup-storage et autorisez l'accès (Settings → Apps → Termux → Permissions"
-  echo "     → Files and media → Allow management of all files), puis relancez conductor-dehors."
+  echo "     → Files and media → Allow management of all files), puis relancez conductor-ON."
   echo ""
 fi
 # Serveur SSH (envoi de musique depuis le PC avec WinSCP) : comme le bouton « conductor »,
@@ -74,7 +74,7 @@ echo ""
 echo "  conductor. tourne. Laissez cette fenêtre Termux ouverte (vous pouvez revenir à Chrome)."
 echo "  Code et adresse de la télécommande : sur l'écran de conductor."
 command -v sshd >/dev/null && echo "  Envoi de musique (WinSCP) : serveur SSH lancé, port 8022."
-echo "  Arrêter : bouton conductor-dehors-stop."
+echo "  Arrêter : bouton conductor-OFF."
 echo ""
 # Rester ouvert tant que le serveur tourne
 while pgrep -f "relay.js --mobile" >/dev/null; do sleep 20; done
@@ -91,9 +91,11 @@ chmod 700 "$HOME/conductor/start.sh" "$HOME/conductor/stop.sh"
 
 echo "  4/4  Boutons Termux:Widget…"
 mkdir -p "$HOME/.shortcuts"
-printf '#!/data/data/com.termux/files/usr/bin/bash\nexec "$HOME/conductor/start.sh"\n' > "$HOME/.shortcuts/conductor-dehors"
-printf '#!/data/data/com.termux/files/usr/bin/bash\nexec "$HOME/conductor/stop.sh"\n' > "$HOME/.shortcuts/conductor-dehors-stop"
-chmod 700 "$HOME/.shortcuts" "$HOME/.shortcuts/conductor-dehors" "$HOME/.shortcuts/conductor-dehors-stop"
+printf '#!/data/data/com.termux/files/usr/bin/bash\nexec "$HOME/conductor/start.sh"\n' > "$HOME/.shortcuts/conductor-ON"
+printf '#!/data/data/com.termux/files/usr/bin/bash\nexec "$HOME/conductor/stop.sh"\n' > "$HOME/.shortcuts/conductor-OFF"
+chmod 700 "$HOME/.shortcuts" "$HOME/.shortcuts/conductor-ON" "$HOME/.shortcuts/conductor-OFF"
+# Anciens noms des boutons (conductor-dehors, conductor-dehors-stop) et anciens boutons conductor / conductor-stop : retirés
+rm -f "$HOME/.shortcuts/conductor-dehors" "$HOME/.shortcuts/conductor-dehors-stop" "$HOME/.shortcuts/conductor" "$HOME/.shortcuts/conductor-stop"
 
 # Serveur déjà lancé : redémarré pour prendre la nouvelle version
 if pgrep -f "relay.js --mobile" >/dev/null; then
@@ -111,5 +113,5 @@ echo ""
 echo "  Sur le PC, conductor. → icône téléphone (A12) du pied de page → « Envoyer vers le téléphone »,"
 echo "  avec ce code : ${PIN:-(voir ~/conductor/app/tools/remote/relay.log)}"
 echo ""
-echo "  Ensuite, dehors : bouton Termux:Widget « conductor-dehors »."
+echo "  Ensuite, dehors : bouton Termux:Widget « conductor-ON »."
 echo ""

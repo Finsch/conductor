@@ -6814,25 +6814,34 @@ a.footer-help {
 .ps-pair .field { flex: 1; min-width: 0; }
 .ps-pair .ps-pin { flex: 0 0 80px; }
 
-/* sauvegarde Google Drive : à gauche de l'archive */
-.footer-help.footer-drive {
-  position: relative;
+/* profil public : à droite du nuage */
+.footer-help.footer-profile {
   width: 24px;
   margin-right: 4px;
 }
 
-.footer-help.footer-drive.has-error::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  right: 1px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #d9534f;
-}
+/* Fenêtre « Profil public » (dans l'enveloppe) */
+.ds-dialog.pp-dialog { width: min(600px, calc(100% - 32px)); }
+.pp-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; margin-top: 12px; }
+.pp-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-muted); margin-top: 10px; }
+.pp-grid .pp-field { margin-top: 0; }
+.pp-field input, .pp-field textarea { font: inherit; font-size: 14px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 7px 10px; resize: vertical; outline: none; }
+.pp-field input:focus, .pp-field textarea:focus { border-color: var(--text-muted); }
+.pp-h { margin: 18px 0 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); }
+.pp-checks { display: grid; gap: 6px; }
+.pp-check { display: flex; align-items: baseline; gap: 8px; font-size: 14px; cursor: pointer; }
+.pp-check input { margin: 0; transform: translateY(1px); accent-color: var(--text); }
+.pp-check small { color: var(--text-muted); font-size: 12px; }
+.pp-note { margin: 8px 0 0; font-size: 12px; }
+.pp-cmd { margin: 6px 0 0; padding: 4px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 2px; }
+.pp-cmd-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 6px 2px 10px; }
+.pp-cmd-line:hover { background: var(--hover); }
+.pp-cmd-line code { font: 13px/1.6 ui-monospace, "SF Mono", Consolas, monospace; white-space: pre; user-select: text; }
+.pp-cmd-copy { flex: none; padding: 1px 8px; font: inherit; font-size: 12px; color: var(--text-muted); background: transparent; border: 1px solid var(--border); border-radius: 2px; cursor: pointer; }
+.pp-cmd-copy:hover { color: var(--text); border-color: var(--text-muted); }
+.pp-bacs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; max-height: 160px; overflow: auto; }
 
-/* Fenêtre « Sauvegarde Google Drive » (dans l'enveloppe) */
+/* Fenêtres de l'enveloppe (profil public…) : faits, actions, progression, erreur */
 .ds-dialog {
   width: min(460px, calc(100% - 32px));
 }
@@ -6862,6 +6871,10 @@ a.footer-help {
 .footer-help.footer-archive {
   width: 24px;
   margin-right: 4px;
+}
+
+.goal-notice.profile-notice {
+  border-left-color: #9a9a9a;
 }
 
 .goal-notice.archive-notice {
@@ -7821,6 +7834,16 @@ a.footer-help {
   gap: 18px;
 }
 
+.wr-dev-cols {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 28px;
+}
+
+.wr-recs.wr-recs-dev {
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 24px;
+}
+
 .wr-season h3 {
   margin: 0 0 10px;
   font-size: 16px;
@@ -7945,7 +7968,8 @@ a.wr-rec:hover {
 
   .wr-nums,
   .wr-seasons,
-  .wr-recs {
+  .wr-recs,
+  .wr-recs.wr-recs-dev {
     grid-template-columns: 1fr 1fr;
   }
 
@@ -8584,6 +8608,23 @@ a.wr-rec:hover {
   margin-top: 16px;
 }
 
+.bc-desc {
+  margin: 12px 0 0;
+  max-width: 640px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.bc-desc-field {
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 10px;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
 .bc-actions .is-danger {
   color: #e07c6c;
   border-color: #e07c6c;
@@ -9082,6 +9123,56 @@ a.wr-rec:hover {
 }
 
 .ps-toast[hidden] { display: none; }
+
+/* Pile des notifications, en bas à gauche (js/notif-stack.js) : bandeau datastorage, synchro A12,
+   sauvegarde Drive, « Reprendre ici »… empilés de bas en haut */
+.notif-stack {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 2600;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: min(560px, calc(100% - 32px));
+  pointer-events: none;
+}
+.notif-stack:empty { display: none; }
+.notif-stack > * { pointer-events: auto; }
+.notif-stack > .disk-bar,
+.notif-stack > .ps-toast,
+.notif-stack > .ho-card { position: static; left: auto; right: auto; bottom: auto; max-width: 100%; }
+html.is-phone .notif-stack { left: 12px; right: 12px; max-width: none; align-items: stretch; }
+
+/* Reprendre la lecture d'un appareil à l'autre (js/handoff.js) */
+.ho-card {
+  position: fixed;
+  right: 16px;
+  bottom: 84px;
+  z-index: 2600;
+  width: min(460px, calc(100% - 32px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 10px;
+  color: var(--text);
+  background: rgba(40, 40, 40, 0.97);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--text);
+  border-radius: 4px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+.ho-card[hidden] { display: none; }
+.ho-cover { width: 52px; height: 52px; flex: none; background: #2e2e2e; overflow: hidden; }
+.ho-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ho-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ho-text b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ho-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.ho-where { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ho-go { flex: none; }
+.ho-close { flex: none; }
+html.is-phone .ho-card { left: 12px; right: 12px; width: auto; bottom: 16px; }
 
 /* Icône dans le texte d'un manuel (« l'icône … en bas de page ») */
 .mn-inline-icon {

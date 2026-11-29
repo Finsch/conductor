@@ -39,10 +39,13 @@
   const TRACK_SHARE = 0.5, TRACK_MAX = 240;
   const ALBUM_SHARE = 0.9;      // 90 % de la durée ET 90 % des morceaux
   const LAST_SHARE = 0.6;       // dernier album de la session : 60 % / 60 %
-  // Progression de l'album en cours (heard, done, startedAt) :
-  // - PROGRESS_KEY (sessionStorage) : survit à l'actualisation, pas à la fermeture ;
-  // - LAST_KEY (localStorage) : dernier état connu, lu à l'ouverture suivante pour
-  //   compter le dernier album de la session précédente (règle des 60 %).
+  // Progression de l'album en cours (heard, done, startedAt) : gardée d'une session à l'autre tant
+  // que l'album reste dans le lecteur (enregistrée avec l'état de lecture, STATE_KEY), jusqu'à ce
+  // qu'il soit compté (90 %), qu'un autre album soit lancé ou que le lecteur soit fermé. Revenir
+  // sur des morceaux ajoute du temps écouté ; une seule écoute, datée de son vrai début.
+  // - PROGRESS_KEY (sessionStorage) : actualisation de la page ;
+  // - LAST_KEY (localStorage) : dernier état connu ; lecteur fermé puis application quittée :
+  //   l'album compte dès 60 % à l'ouverture suivante.
   const PROGRESS_KEY = "conductor01.progress";
   const LAST_KEY = "conductor01.lastAlbum";
 
@@ -334,8 +337,9 @@
     closeMini: () => closeMini(),
     fullscreen: () => fsOpen(!fsIsOpen()),
     archive: () => { if (typeof Archive !== "undefined") Archive.run(); },
-    driveSync: () => { if (typeof DriveSync !== "undefined") DriveSync.open(); },
     phoneSync: () => { if (typeof PhoneSync !== "undefined") PhoneSync.open(); },
+    phoneSyncNow: () => { if (typeof PhoneSync !== "undefined" && PhoneSync.syncNow) PhoneSync.syncNow(); },
+    profilePublish: () => { if (typeof ProfilePublish !== "undefined") ProfilePublish.open(); },
     // Stockage local (js/sdcard.js) : demandes de la page audio-files
     "sd:add": () => { if (typeof SD !== "undefined") SD.add(); },
     "sd:rescan": id => { if (typeof SD !== "undefined") SD.rescan(id); },
@@ -443,8 +447,31 @@
   // fromQueue : album enchaîné depuis la file. Sinon (lancé à la main),
   // un nouvel album vide la file d'attente.
   // keepQueue : vrai depuis la file d'attente, ou quand on remplace l'album en cours (page album)
+  // Reprise d'un autre appareil (js/handoff.js) : album rechargé ici (sources de cet appareil), puis
+  // même morceau (par son titre, sinon sa place), même position, même progression d'écoute
+  let resumeAt = null;
+  function resume(snap) {
+    if (!snap || !snap.albumId) return;
+    resumeAt = snap;
+    queue = [snap.albumId].concat((snap.queue || []).filter(id => id !== snap.albumId && Store.get(id)));
+    saveQueue();
+    playNextAlbum();
+  }
+  function handoffSnapshot() {
+    if (!state) return null;
+    const t = state.tracks[state.index] || {};
+    return {
+      albumId: state.albumId, title: state.title || "", artist: state.artist || "",
+      index: state.index, trackTitle: t.title || "", of: state.tracks.length,
+      time: Math.round(audio.currentTime || state.time || 0), playing: !audio.paused,
+      queue: queue.slice(0, 50), heard: state.heard || {}, done: state.done || [], startedAt: state.startedAt || null
+    };
+  }
+
   function playAlbum(meta, tracks, index, fromQueue) {
     const same = state && state.albumId === meta.albumId;
+    const r = resumeAt && resumeAt.albumId === meta.albumId ? resumeAt : null;
+    resumeAt = null;
     if (!fromQueue && !same && queue.length) { queue = []; saveQueue(); }
     if (!same) flushTime();   // temps d'écoute de l'album précédent
     state = Object.assign({}, meta, {
@@ -455,6 +482,16 @@
       done: same ? state.done : [],
       startedAt: same ? state.startedAt : null
     });
+    if (r) {
+      const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+      let i = r.trackTitle ? state.tracks.findIndex(t => norm(t.title) === norm(r.trackTitle)) : -1;
+      if (i < 0) i = Math.max(0, Math.min(state.tracks.length - 1, r.index || 0));
+      // Progression : l'album entamé là-bas, fini ici, compte pour une seule écoute (même début)
+      if (state.tracks.length === r.of) { state.heard = r.heard || {}; state.done = r.done || []; }
+      state.startedAt = r.startedAt || null;
+      loadTrack(i, r.time || 0, true);
+      return;
+    }
     loadTrack(index || 0, 0, true);
   }
 
@@ -843,20 +880,33 @@
   if (session === undefined && otherTabOpen) {
     // Nouvel onglet alors que conductor. est déjà ouvert : la session continue ailleurs, rien à compter
   } else if (session === undefined) {
-    // Nouvelle session : le dernier album de la précédente compte dès 60 %
+    // Nouvelle session. Album toujours dans le lecteur : sa progression continue (rien à compter).
+    // Sinon (lecteur fermé) : le dernier album de la session précédente compte dès 60 %
     const last = read(LAST_KEY, null);
-    if (last && last.albumId && enough(last, LAST_SHARE)) {
+    const continuing = !!(state && last && last.albumId === state.albumId);
+    if (!continuing && last && last.albumId && enough(last, LAST_SHARE)) {
       Store.addPlay(last.albumId, { tracks: (last.done || []).length, of: last.n, source: last.source || "",
         startedAt: last.startedAt || null, seconds: Math.round(last.heard || 0), at: new Date(last.savedAt || Date.now()).toISOString(), endOfSession: true });
     }
-    write(LAST_KEY, null);
+    if (!continuing) write(LAST_KEY, null);
   }
   if (state) {
-    // Progression : reprise si la page a été actualisée, sinon remise à zéro
-    const keep = session && session.albumId === state.albumId;
-    state.heard = keep ? session.heard || {} : {};
-    state.done = keep ? session.done || [] : [];
-    state.startedAt = keep ? session.startedAt || null : null;
+    // Progression : page actualisée → celle de la session ; nouvelle ouverture → celle enregistrée
+    // avec l'album (elle continue) ; nouvel onglet alors qu'un autre joue → rien ici (pas de doublon)
+    if (session !== undefined) {
+      const keep = session && session.albumId === state.albumId;
+      state.heard = keep ? session.heard || {} : {};
+      state.done = keep ? session.done || [] : [];
+      state.startedAt = keep ? session.startedAt || null : null;
+    } else if (otherTabOpen) {
+      state.heard = {};
+      state.done = [];
+      state.startedAt = null;
+    } else {
+      state.heard = state.heard || {};
+      state.done = state.done || [];
+      state.startedAt = state.startedAt || null;
+    }
     const fresh = Date.now() - (state.savedAt || 0) < RESUME_WITHIN;
     if (playable(state.index) && isSd(state.tracks[state.index].src)) {
       // Stockage local : ouvert au premier ▶ (l'accès demande souvent un clic)
@@ -2029,8 +2079,13 @@
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // Maj + W : le bilan de l'année (wrapped)
-    // Maj + A : archive complète de vos données (js/archive.js)
+    // Maj + A : synchro PC ↔ A12 ; Maj + Z : archive .zip
     if (e.shiftKey && e.key.toLowerCase() === "a" && !sync) {
+      e.preventDefault();
+      COMMANDS.phoneSyncNow();
+      return;
+    }
+    if (e.shiftKey && e.key.toLowerCase() === "z" && !sync) {
       e.preventDefault();
       if (typeof Archive !== "undefined") Archive.run();
       return;
@@ -2104,7 +2159,7 @@
   window.Playback = {
     audio,
     playAlbum, toggle, next, prev, seek, duration, close,
-    addToQueue, removeFromQueue, moveInQueue, clearQueue, playId,
+    addToQueue, removeFromQueue, moveInQueue, clearQueue, playId, resume, handoffSnapshot,
     queue: () => queue.slice(),
     inQueue: id => queue.includes(id),
     state: () => state,

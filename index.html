@@ -32,13 +32,18 @@
 
     <div class="home-main">
       <div class="goal-notice" id="goal-notice" hidden></div>
+      <div class="goal-notice profile-notice" id="profile-notice" hidden></div>
 
       <div class="toolbar">
         <p class="stats" id="stats"></p>
         <div class="toolbar-right">
           <button type="button" class="btn btn-ghost btn-small" id="surprise-btn" title="Un album au hasard parmi ceux affichés (Raccourci : R)">Surprise me</button>
-          <button type="button" class="icon-square" id="export-btn" hidden title="Copier la liste (album (année) - artiste)" aria-label="Copier la liste dans le presse-papiers">
+          <button type="button" class="icon-square" id="export-btn" hidden title="Copier les albums de cette page (album (année) - artiste)" aria-label="Copier les albums de cette page dans le presse-papiers">
             <svg class="icon-copy" viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="10" height="10" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13.5 4.5v-.7a1.8 1.8 0 0 0-1.8-1.8H5.3a1.8 1.8 0 0 0-1.8 1.8v6.4a1.8 1.8 0 0 0 1.8 1.8h.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <svg class="icon-done" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="icon-square" id="export-all-btn" hidden title="Copier toute la liste, toutes pages (album (année) - artiste)" aria-label="Copier toute la liste dans le presse-papiers">
+            <svg class="icon-copy" viewBox="0 0 20 20" aria-hidden="true"><rect x="7.5" y="7.5" width="9.5" height="9.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M14.5 5.5v-.3a1.6 1.6 0 0 0-1.6-1.6H6.8a1.6 1.6 0 0 0-1.6 1.6v6.1a1.6 1.6 0 0 0 1.6 1.6h.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M11.8 2.6v-.1A1.5 1.5 0 0 0 10.3 1H4.1a1.5 1.5 0 0 0-1.5 1.5v6.2a1.5 1.5 0 0 0 1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             <svg class="icon-done" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <button type="button" class="btn btn-ghost btn-small filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters">Filtres</button>
@@ -68,7 +73,7 @@
         <div class="sort-list" id="sort-list" role="radiogroup" aria-label="Trier par"></div>
       </section>
 
-      <!-- Alphabet : visible avec les tris Titre A → Z et Artiste A → Z -->
+      <!-- Alphabet : visible avec les tris Album A → Z et Artiste A → Z -->
       <section class="filter-group" id="letter-group" hidden>
         <h2 class="filter-title" id="letter-title">Lettre</h2>
         <div class="letter-list" id="letter-list"></div>
@@ -222,6 +227,7 @@
   <script src="js/collection-core.js"></script>
   <script src="js/app.js"></script>
   <script src="js/goal-notice.js"></script>
+  <script src="js/profile-notice.js"></script>
   <script src="js/volume.js"></script>
   <script src="js/playback.js"></script>
   <script src="js/shortcuts.js"></script>

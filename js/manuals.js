@@ -14,7 +14,7 @@ const MANUALS = [
     id: "quick-dehors",
     quick: true,
     title: "conductor-noPC : l'A12 et l'iPhone, sans le PC",
-    short: "Dehors : la musique sur l'A12 (écouteurs), l'iPhone pilote. Partage de connexion, conductor-dehors, Commencer, télécommande.",
+    short: "Dehors : la musique sur l'A12 (écouteurs), l'iPhone pilote. Partage de connexion, conductor-ON, Commencer, télécommande.",
     icon: "remote",
     time: "1 min",
     intro: "Pour écouter sur l'A12 en pilotant depuis l'iPhone, sans le PC. Tout s'enregistre sur l'A12 ; de retour, guide « Rapatrier les données de l'A12 ». L'A12 doit être installé et à jour (« Mettre à jour le code et tester sur l'A12 »).",
@@ -34,17 +34,17 @@ const MANUALS = [
         steps: [
           {
             title: "Lancer conductor. sur l'A12",
-            body: "<p>Écouteurs branchés → widget <b>conductor-dehors</b>. Laissez la fenêtre Termux ouverte, revenez à Chrome : « Navidrome : prêt » → <b>Commencer</b>.</p>"
+            body: "<p>Écouteurs branchés → widget <b>conductor-ON</b>. Laissez la fenêtre Termux ouverte, revenez à Chrome : « Navidrome : prêt » → <b>Commencer</b>.</p>"
           },
           {
             title: "Télécommande sur l'iPhone",
-            body: "<p>Scannez le QR code de l'écran de l'A12 avec l'appareil photo (ou ouvrez l'adresse affichée : <code>172.20.10.x:8765</code>, <code>[2a04:…]:8765</code> si le partage de l'iPhone est en IPv6, ou <code>100.x.x.x:8765</code> pour Tailscale), puis le code.</p>",
-            tip: "Mettez en marque-page l'adresse Tailscale (<code>100.x</code>) : elle ne change pas, et la télécommande bascule seule sur le réseau local de l'iPhone dès qu'il répond (« via réseau local » en haut). Elle tient alors dans les tunnels, sans internet. L'adresse IPv6, elle, change à chaque connexion : QR code seulement en secours, quand Tailscale ne charge pas."
+            body: "<p>Scannez le QR code de l'écran de l'A12 avec l'appareil photo : il donne l'adresse Tailscale de l'A12 (<code>100.x.x.x:8765</code>), puis le code. Sans Tailscale : l'adresse locale, ligne « Sinon : … » (<code>172.20.10.x:8765</code> ou <code>[2a04:…]:8765</code> en IPv6).</p>",
+            tip: "Mettez l'adresse Tailscale en marque-page : elle ne change pas. La télécommande reste sur Tailscale et ne passe sur le réseau local de l'iPhone (« via réseau local » en haut) que si Tailscale ne répond plus (tunnels, zones blanches) ; elle revient sur Tailscale dès qu'il répond."
           },
           {
             title: "Piloter",
             body: "<p>Lancez un album, paroles avec le bouton micro, volume de l'A12 avec la réglette « A12 ». L'écran de l'A12 peut s'éteindre. Et voilà : bonne écoute dehors.</p>",
-            tip: "En rentrant : guide « Rapatrier les données de l'A12 », puis conductor-dehors-stop."
+            tip: "En rentrant : guide « Rapatrier les données de l'A12 », puis conductor-OFF."
           }
         ]
       }
@@ -66,7 +66,7 @@ const MANUALS = [
         steps: [
           {
             title: "Serveur de l'A12 lancé",
-            body: "<p>Sur l'A12 : <b>conductor-dehors</b> (ou laissez-le tourner en rentrant). La fenêtre Termux reste ouverte.</p>"
+            body: "<p>Sur l'A12 : <b>conductor-ON</b> (ou laissez-le tourner en rentrant). La fenêtre Termux reste ouverte.</p>"
           },
           {
             title: "Câble et modem USB",
@@ -85,11 +85,11 @@ const MANUALS = [
           {
             title: "Vérifier",
             body: "<p>Ouvrez la fenêtre <b>Écouter dehors (A12)</b> avec l'icône <svg class=\"mn-inline-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"2.5\" width=\"10\" height=\"19\" rx=\"2\"/><path d=\"M9 18.5h2\"/><path d=\"M15 12h6.5M19 9.5l2.5 2.5-2.5 2.5\"/></svg> <b>téléphone avec une flèche</b> en bas de page : « A12 connecté · dernière synchro : à l'instant · reçu : … ». Sinon : <b>Synchroniser maintenant</b>.</p>",
-            tip: "« A12 injoignable » : USB tethering activé ? conductor-dehors lancé ? Le PC réessaie aussi tout seul chaque minute."
+            tip: "« A12 injoignable » : USB tethering activé ? conductor-ON lancé ? Le PC réessaie aussi tout seul chaque minute."
           },
           {
             title: "Terminer",
-            body: "<p>Avant de fermer l'onglet du PC : si Chrome demande « Quitter le site ? », restez quelques secondes jusqu'à « Tout est synchronisé ». Puis, sur l'A12, <b>conductor-dehors-stop</b>.</p>"
+            body: "<p>Avant de fermer l'onglet du PC : si Chrome demande « Quitter le site ? », restez quelques secondes jusqu'à « Tout est synchronisé ». Puis, sur l'A12, <b>conductor-OFF</b>.</p>"
           }
         ]
       }
@@ -119,12 +119,12 @@ const MANUALS = [
           },
           {
             title: "Installer sur l'A12",
-            body: "<p>Sur l'A12, lancez <b>conductor-dehors</b>, puis ouvrez une <b>nouvelle session Termux</b> (glisser depuis le bord gauche → <b>New session</b>) et tapez la commande de la fenêtre <b>Écouter dehors (A12)</b> (icône <svg class=\"mn-inline-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"2.5\" width=\"10\" height=\"19\" rx=\"2\"/><path d=\"M9 18.5h2\"/><path d=\"M15 12h6.5M19 9.5l2.5 2.5-2.5 2.5\"/></svg> <b>téléphone avec une flèche</b>, étape 1), avec l'adresse qu'elle affiche :</p>",
+            body: "<p>Sur l'A12, lancez <b>conductor-ON</b>, puis ouvrez une <b>nouvelle session Termux</b> (glisser depuis le bord gauche → <b>New session</b>) et tapez la commande de la fenêtre <b>Écouter dehors (A12)</b> (icône <svg class=\"mn-inline-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"2.5\" width=\"10\" height=\"19\" rx=\"2\"/><path d=\"M9 18.5h2\"/><path d=\"M15 12h6.5M19 9.5l2.5 2.5-2.5 2.5\"/></svg> <b>téléphone avec une flèche</b>, étape 1), avec l'adresse qu'elle affiche :</p>",
             code: "curl -fsSL http://192.168.36.113:8765/mobile/install.sh | bash"
           },
           {
             title: "Fermer les sessions Termux",
-            body: "<p>Une fois « Installé. Le serveur tourne. » affiché, fermez les sessions Termux (<code>exit</code>, ou <b>conductor-dehors-stop</b>).</p>",
+            body: "<p>Une fois « Installé. Le serveur tourne. » affiché, fermez les sessions Termux (<code>exit</code>, ou <b>conductor-OFF</b>).</p>",
             tip: "Pour envoyer aussi datastorage et la connexion Navidrome : fenêtre Écouter dehors (A12) → Synchroniser maintenant."
           }
         ]
@@ -142,7 +142,38 @@ const MANUALS = [
           },
           {
             title: "Lancer et écouter",
-            body: "<p>Lancez <b>conductor-dehors</b>, <b>Commencer</b>, scannez le QR code avec l'iPhone… et voilà : bonne écoute dehors.</p>"
+            body: "<p>Lancez <b>conductor-ON</b>, <b>Commencer</b>, scannez le QR code avec l'iPhone… et voilà : bonne écoute dehors.</p>"
+          }
+        ]
+      }
+    ]
+  },
+
+  // ===================================================================
+  {
+    id: "quick-profil",
+    quick: true,
+    title: "Mettre à jour le profil public",
+    short: "Republier la discothèque sur GitHub Pages après de nouvelles écoutes, albums, thoughts ou bacs.",
+    icon: "globe",
+    time: "1 min",
+    intro: "Le profil est déjà en place (sinon : guide complet « Publier son profil sur GitHub Pages »).",
+    parts: [
+      {
+        title: "Publier puis envoyer",
+        steps: [
+          {
+            title: "Publier dans conductor.",
+            body: "<p>Icône <svg class=\"mn-inline-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z\"/></svg> <b>globe</b> en bas de page → <b>Publier</b> (acceptez si Chrome redemande l'accès au dossier).</p>"
+          },
+          {
+            title: "Envoyer sur GitHub",
+            body: "<p>Dans PowerShell :</p>",
+            code: "cd D:\\GOLF\\discotheque\ngit add -A\ngit commit -m \"profil\"\ngit push"
+          },
+          {
+            title: "Vérifier",
+            body: "<p>1 à 2 min après : <code>https://finsch.github.io/discotheque/</code> (<code>Ctrl + F5</code> si la page n'a pas changé).</p>"
           }
         ]
       }
@@ -418,7 +449,7 @@ const MANUALS = [
           },
           {
             title: "Lancer le serveur",
-            body: "<p>Dans Termux. Rien ne s'affiche : il tourne en arrière-plan. Navidrome peut tourner en même temps : lancez <code>sshd</code> avant, ou ouvrez une nouvelle session Termux (glisser depuis le bord gauche → <b>New session</b>).</p><p>Avec le widget <b>conductor</b> (guide « Écouter les fichiers du téléphone », étape 8) ou <b>conductor-dehors</b>, c'est déjà fait.</p>",
+            body: "<p>Dans Termux. Rien ne s'affiche : il tourne en arrière-plan. Navidrome peut tourner en même temps : lancez <code>sshd</code> avant, ou ouvrez une nouvelle session Termux (glisser depuis le bord gauche → <b>New session</b>).</p><p>Avec le widget <b>conductor</b> (guide « Écouter les fichiers du téléphone », étape 8) ou <b>conductor-ON</b>, c'est déjà fait.</p>",
             code: "sshd"
           },
           {
@@ -588,7 +619,7 @@ const MANUALS = [
         steps: [
           {
             title: "Gestionnaire de fichiers en sftp://",
-            body: "<p>Le téléphone fait tourner <code>sshd</code> (widget <b>conductor</b> ou <b>conductor-dehors</b>). Pas besoin de WinSCP : Fichiers / Nautilus → <b>Autres emplacements</b> → <b>Connexion à un serveur</b> (Dolphin : barre d'adresse), avec l'adresse du jour et l'utilisateur de <code>whoami</code>. Glissez vos dossiers d'albums.</p>",
+            body: "<p>Le téléphone fait tourner <code>sshd</code> (widget <b>conductor</b> ou <b>conductor-ON</b>). Pas besoin de WinSCP : Fichiers / Nautilus → <b>Autres emplacements</b> → <b>Connexion à un serveur</b> (Dolphin : barre d'adresse), avec l'adresse du jour et l'utilisateur de <code>whoami</code>. Glissez vos dossiers d'albums.</p>",
             code: "sftp://u0_a123@192.168.36.250:8022/storage/emulated/0/Music",
             tip: "Aussi : FileZilla (hôte <code>sftp://adresse</code>, port 8022), ou en terminal <code>scp -P 8022 -r \"Albums/Artiste - Album (1971)\" u0_a123@adresse:/storage/emulated/0/Music/</code>."
           }
@@ -860,7 +891,7 @@ const MANUALS = [
           },
           {
             title: "Vérifier, encore branché",
-            body: "<p>Ajoutez le widget (appui long sur l'accueil → Widgets → <b>Termux:Widget</b>), touchez <b>conductor-dehors</b> : une fenêtre Termux s'ouvre <b>et reste ouverte</b>, Chrome affiche conductor. avec <b>« Navidrome : prêt »</b>, l'adresse et le QR code de la télécommande. Puis <b>conductor-dehors-stop</b>.</p>"
+            body: "<p>Ajoutez le widget (appui long sur l'accueil → Widgets → <b>Termux:Widget</b>), touchez <b>conductor-ON</b> : une fenêtre Termux s'ouvre <b>et reste ouverte</b>, Chrome affiche conductor. avec <b>« Navidrome : prêt »</b>, l'adresse et le QR code de la télécommande. Puis <b>conductor-OFF</b>.</p>"
           }
         ]
       },
@@ -913,7 +944,7 @@ const MANUALS = [
         steps: [
           {
             title: "Lancer conductor. sur l'A12",
-            body: "<p>Câble débranché, Tailscale actif sur l'A12 et l'iPhone, écouteurs branchés : <b>conductor-dehors</b>. Laissez la fenêtre Termux ouverte, revenez à Chrome. Avec « Navidrome : prêt », touchez <b>Commencer</b>.</p>",
+            body: "<p>Câble débranché, Tailscale actif sur l'A12 et l'iPhone, écouteurs branchés : <b>conductor-ON</b>. Laissez la fenêtre Termux ouverte, revenez à Chrome. Avec « Navidrome : prêt », touchez <b>Commencer</b>.</p>",
             tip: "Chrome ne joue le son qu'après un toucher sur la page ; ensuite l'iPhone fait tout, écran de l'A12 éteint."
           },
           {
@@ -922,7 +953,7 @@ const MANUALS = [
           },
           {
             title: "Arrêter",
-            body: "<p>En rentrant : laissez conductor-dehors tourner, branchez l'A12 au PC (USB tethering) et ouvrez conductor. sur le PC : la synchro se fait toute seule. Ensuite seulement, <b>conductor-dehors-stop</b> (arrête aussi Navidrome).</p>"
+            body: "<p>En rentrant : laissez conductor-ON tourner, branchez l'A12 au PC (USB tethering) et ouvrez conductor. sur le PC : la synchro se fait toute seule. Ensuite seulement, <b>conductor-OFF</b> (arrête aussi Navidrome).</p>"
           }
         ]
       },
@@ -936,11 +967,11 @@ const MANUALS = [
           },
           {
             title: "PC → A12 au fil de l'eau",
-            body: "<p>Ensuite, datastorage repart vers l'A12 (seulement ce qui a changé), une vingtaine de secondes après chaque enregistrement, comme la sauvegarde Google Drive. conductor. ouvert sur l'A12 reprend aussitôt la collection reçue.</p>"
+            body: "<p>Ensuite, datastorage repart vers l'A12 (seulement ce qui a changé), une vingtaine de secondes après chaque enregistrement. conductor. ouvert sur l'A12 reprend aussitôt la collection reçue.</p>"
           },
           {
             title: "Fermer l'onglet",
-            body: "<p>S'il reste quelque chose à écrire dans datastorage, à envoyer à l'A12 ou au Google Drive, Chrome demande « Quitter le site ? » et l'envoi part tout de suite : restez quelques secondes, jusqu'à « Tout est synchronisé : vous pouvez fermer l'onglet ».</p>"
+            body: "<p>S'il reste quelque chose à écrire dans datastorage, ou à envoyer à l'A12, Chrome demande « Quitter le site ? » et l'envoi part tout de suite : restez quelques secondes, jusqu'à « Tout est synchronisé : vous pouvez fermer l'onglet ».</p>"
           }
         ]
       },
@@ -949,11 +980,11 @@ const MANUALS = [
         steps: [
           {
             title: "Installation et envoi",
-            body: "<ul><li><b><code>curl: (28) Failed to connect</code></b> : mauvaise adresse du PC (câble et wifi diffèrent) ou pare-feu Windows. Testez <code>http://ADRESSE:8765</code> dans Chrome sur l'A12 ; pare-feu : PowerShell administrateur → <code>New-NetFirewallRule -DisplayName \"conductor. relais\" -Direction Inbound -Protocol TCP -LocalPort 8765 -Action Allow -Profile Any</code>.</li><li><b>Installation qui échoue alors que le PC répond</b> : relais du PC lancé avant une mise à jour → Arrêter / Démarrer.</li><li><b>« introuvable » sur 127.0.0.1:8765/app</b> : l'envoi n'a pas encore été fait.</li><li><b>Code impossible à taper, « Envoi… » sans progression</b> : anciennes versions, actualisez conductor. (Ctrl + F5).</li><li><b>Les écoutes faites dehors ne reviennent pas</b> : fenêtre Écouter dehors (A12) → « A12 connecté » ? Sinon câble + USB tethering (ou même wifi) et conductor-dehors lancé ; « Serveur du téléphone trop ancien » → relancez la commande d'installation.</li><li><b>« Quitter le site ? » à la fermeture</b> : une synchro n'est pas finie ; restez jusqu'à « Tout est synchronisé ».</li></ul>"
+            body: "<ul><li><b><code>curl: (28) Failed to connect</code></b> : mauvaise adresse du PC (câble et wifi diffèrent) ou pare-feu Windows. Testez <code>http://ADRESSE:8765</code> dans Chrome sur l'A12 ; pare-feu : PowerShell administrateur → <code>New-NetFirewallRule -DisplayName \"conductor. relais\" -Direction Inbound -Protocol TCP -LocalPort 8765 -Action Allow -Profile Any</code>.</li><li><b>Installation qui échoue alors que le PC répond</b> : relais du PC lancé avant une mise à jour → Arrêter / Démarrer.</li><li><b>« introuvable » sur 127.0.0.1:8765/app</b> : l'envoi n'a pas encore été fait.</li><li><b>Code impossible à taper, « Envoi… » sans progression</b> : anciennes versions, actualisez conductor. (Ctrl + F5).</li><li><b>Les écoutes faites dehors ne reviennent pas</b> : fenêtre Écouter dehors (A12) → « A12 connecté » ? Sinon câble + USB tethering (ou même wifi) et conductor-ON lancé ; « Serveur du téléphone trop ancien » → relancez la commande d'installation.</li><li><b>« Quitter le site ? » à la fermeture</b> : une synchro n'est pas finie ; restez jusqu'à « Tout est synchronisé ».</li></ul>"
           },
           {
             title: "Sur l'A12",
-            body: "<ul><li><b>« This site can't be reached » au lancement, ou Navidrome qui s'arrête 2 s après (« Stopping HTTP server »)</b> : ancien lanceur, relancez la commande d'installation.</li><li><b>Musique coupée après quelques minutes, « Navidrome ne répond pas », « Pas de réseau »</b> : Android coupe Termux, voir « empêcher Android de couper Termux ».</li><li><b>Rien ne joue, même dans l'interface web de Navidrome, alors que les albums s'affichent</b> (<code>~/navidrome.log</code> : <code>Invalid symlink … permission denied</code>) : Android a retiré à Termux l'accès au stockage. Dans Termux, <code>termux-setup-storage</code> → <b>Allow</b>, puis Settings → Apps → Termux → Permissions → Files and media → <b>Allow management of all files</b> ; <code>ls ~/storage/shared</code> doit lister vos dossiers. Puis conductor-dehors-stop, conductor-dehors.</li><li><b>Après un redémarrage, Navidrome ne répond pas</b> (<code>pgrep -a navidrome</code> vide) : ancien lanceur, relancé pendant que Navidrome s'arrêtait. Relancez la commande d'installation ; en attendant, attendez 5 s entre conductor-dehors-stop et conductor-dehors.</li><li><b>Adresse 192.0.0.4</b> : adresse interne d'Android en 4G, injoignable ; utilisez Tailscale.</li><li><b>Volume de l'A12 pas réglable depuis l'iPhone</b> : installez Termux:API (F-Droid), puis relancez l'installation.</li></ul>",
+            body: "<ul><li><b>« This site can't be reached » au lancement, ou Navidrome qui s'arrête 2 s après (« Stopping HTTP server »)</b> : ancien lanceur, relancez la commande d'installation.</li><li><b>Musique coupée après quelques minutes, « Navidrome ne répond pas », « Pas de réseau »</b> : Android coupe Termux, voir « empêcher Android de couper Termux ».</li><li><b>Rien ne joue, même dans l'interface web de Navidrome, alors que les albums s'affichent</b> (<code>~/navidrome.log</code> : <code>Invalid symlink … permission denied</code>) : Android a retiré à Termux l'accès au stockage. Dans Termux, <code>termux-setup-storage</code> → <b>Allow</b>, puis Settings → Apps → Termux → Permissions → Files and media → <b>Allow management of all files</b> ; <code>ls ~/storage/shared</code> doit lister vos dossiers. Puis conductor-OFF, conductor-ON.</li><li><b>Après un redémarrage, Navidrome ne répond pas</b> (<code>pgrep -a navidrome</code> vide) : ancien lanceur, relancé pendant que Navidrome s'arrêtait. Relancez la commande d'installation ; en attendant, attendez 5 s entre conductor-OFF et conductor-ON.</li><li><b>Adresse 192.0.0.4</b> : adresse interne d'Android en 4G, injoignable ; utilisez Tailscale.</li><li><b>Volume de l'A12 pas réglable depuis l'iPhone</b> : installez Termux:API (F-Droid), puis relancez l'installation.</li></ul>",
             tip: "Diagnostic dans Termux : pgrep -a navidrome ; pgrep -af \"relay.js\" ; tail -5 ~/navidrome.log ; ifconfig | grep \"inet \""
           },
           {
@@ -967,71 +998,75 @@ const MANUALS = [
 
   // ===================================================================
   {
-    id: "sauvegarde-drive",
-    title: "Sauvegarder sur Google Drive",
-    short: "Une seule fois : Google Drive pour ordinateur, un dossier, puis conductor. tient une copie de datastorage à jour.",
-    icon: "cloud",
-    time: "10 min, une seule fois",
-    intro: "conductor. recopie votre dossier datastorage (collection, écoutes, notes, bacs, pochettes, paroles, journal) dans un dossier de votre Google Drive. Seuls les changements sont recopiés ; Google Drive les envoie en ligne, tout de suite ou au retour d'internet.",
+    id: "profil-public",
+    title: "Publier son profil sur GitHub Pages",
+    short: "Un petit site en lecture seule (collection, bacs, thoughts), façon page Bandcamp, en ligne gratuitement : mise en place et mises à jour.",
+    icon: "globe",
+    time: "15 min la première fois, puis 1 min",
+    intro: "conductor. génère un site en lecture seule à partir de votre collection : la grille des albums (recherche, tri, filtres), une page par album, vos bacs (avec leur description) et vos thoughts. Chaque carte a un bouton qui copie « Artiste - Album (Année) ». Seul ce que vous cochez est publié. GitHub Pages l'héberge gratuitement (dépôt public). Les commandes se tapent dans PowerShell.",
     parts: [
       {
-        title: "Installer Google Drive",
+        title: "Mettre en place (une fois)",
         steps: [
           {
-            title: "Installer Google Drive pour ordinateur",
-            body: "<p>Téléchargez <b>Google Drive pour ordinateur</b> depuis <code>https://www.google.com/drive/download/</code>, installez-le et connectez-vous avec votre compte Google.</p><p>Dans l'explorateur Windows, un lecteur <b>Google Drive (G:)</b> apparaît, avec un dossier <b>Mon Drive</b>.</p>",
-            tip: "Le mode « Streaming des fichiers » (par défaut) suffit : une fois envoyés, les fichiers ne prennent pas de place en double sur le disque."
+            title: "Installer Git",
+            body: "<p>Dans PowerShell (ou depuis <code>git-scm.com</code>) :</p>",
+            code: "winget install --id Git.Git -e",
+            tip: "Fermez puis rouvrez PowerShell après l'installation, pour que la commande git soit reconnue."
           },
           {
-            title: "Créer le dossier de sauvegarde",
-            body: "<p>Ouvrez <code>G:\\Mon Drive</code> et créez un dossier <b>conductor</b>.</p>",
-            tip: "Un dossier, pas la racine G:\\ : Chrome refuse en général la racine d'un lecteur."
+            title: "Se présenter à Git",
+            body: "<p>Une fois pour toutes, avec l'adresse e-mail de votre compte GitHub :</p>",
+            code: "git config --global user.name \"Finsch\"\ngit config --global user.email \"votre-adresse@exemple.com\""
+          },
+          {
+            title: "Créer le dépôt public",
+            body: "<p>Sur <code>github.com</code> : <b>+</b> → <b>New repository</b>. Nom : <code>discotheque</code> (le site sera <code>https://finsch.github.io/discotheque/</code>). <b>Public</b>, cochez <b>Add a README file</b> → <b>Create repository</b>.</p>",
+            tip: "Un dépôt à part, pas celui du code de conductor. Déjà créé en privé : Settings → General → Danger Zone → Change visibility → Public."
+          },
+          {
+            title: "Activer GitHub Pages",
+            body: "<p>Dans le dépôt : <b>Settings → Pages</b>. Source : <b>Deploy from a branch</b>, branche <b>main</b>, dossier <b>/ (root)</b> → <b>Save</b>.</p>"
+          },
+          {
+            title: "Cloner le dépôt sur le PC",
+            body: "<p>Dans PowerShell :</p>",
+            code: "git clone https://github.com/Finsch/discotheque.git D:\\GOLF\\discotheque",
+            tip: "En dehors du dossier conductor. (pas dans datastorage)."
+          },
+          {
+            title: "Remplir la fenêtre Profil public",
+            body: "<p>Dans conductor., autorisez datastorage si le bandeau le demande (les pochettes en viennent). En bas de page, icône <svg class=\"mn-inline-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z\"/></svg> <b>globe</b> (à droite du téléphone). Titre, adresse du site (<code>https://finsch.github.io/discotheque/</code>), présentation si vous voulez.</p><p>Cochez ce qui est publié : écoutes, thoughts, classement (S · A · B), morceaux préférés, albums « next up », et les bacs un par un. Jamais publiés : notes du journal, temps d'écoute, fichiers audio, paroles.</p>"
+          },
+          {
+            title: "Choisir le dossier, puis Publier",
+            body: "<p><b>Choisir le dossier du site</b> → <code>D:\\GOLF\\discotheque</code> → autorisez Chrome à le modifier → <b>Publier</b>. conductor. y écrit <code>index.html</code>, <code>site.css</code>, <code>site.js</code>, <code>data.js</code> et <code>covers/</code>.</p>",
+            tip: "Pour vérifier avant de mettre en ligne : ouvrez D:\\GOLF\\discotheque\\index.html dans Chrome."
+          },
+          {
+            title: "Mettre en ligne",
+            body: "<p>Dans PowerShell :</p>",
+            code: "cd D:\\GOLF\\discotheque\ngit add -A\ngit commit -m \"profil\"\ngit push",
+            tip: "Au premier push, une fenêtre GitHub s'ouvre : Sign in with your browser, puis autorisez. Le site est en ligne 1 à 2 min après : https://finsch.github.io/discotheque/."
           }
         ]
       },
       {
-        title: "Relier conductor. au dossier",
+        title: "Mettre à jour",
         steps: [
           {
-            title: "Ouvrir la fenêtre du nuage",
-            body: "<p>Dans conductor., le dossier <code>datastorage</code> doit être autorisé (pas de bandeau « Autoriser l'accès » en bas de page).</p><p>En bas de n'importe quelle page, cliquez sur l'<b>icône nuage</b>, entre la télécommande et les manuels.</p>"
+            title: "Publier dans conductor.",
+            body: "<p>Après de nouvelles écoutes, des albums, des thoughts ou des bacs : icône <svg class=\"mn-inline-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z\"/></svg> globe → <b>Publier</b>. Chrome peut redemander l'accès au dossier : acceptez.</p>"
           },
           {
-            title: "Choisir le dossier du Drive",
-            body: "<p>Cliquez sur <b>Choisir le dossier du Drive</b>, sélectionnez <code>G:\\Mon Drive\\conductor</code>, puis acceptez l'accès en écriture.</p><p>La première copie démarre (« Sauvegarde Drive : 12 / 340 ») : tout <code>datastorage</code>, pochettes comprises, quelques minutes la première fois. Résultat : <code>G:\\Mon Drive\\conductor\\datastorage</code>.</p>",
-            tip: "Pas un dossier à l'intérieur de conductor (ni datastorage lui-même) : ce ne serait pas une sauvegarde, conductor. le refuse."
-          }
-        ]
-      },
-      {
-        title: "Au quotidien",
-        steps: [
-          {
-            title: "Laisser faire",
-            body: "<p>La copie se met à jour à l'ouverture de conductor., environ une minute après chaque enregistrement, et toutes les 15 minutes. Seuls les fichiers nouveaux ou modifiés sont recopiés ; un fichier supprimé de <code>datastorage</code> est retiré de la copie.</p><p>L'infobulle du nuage donne l'heure de la dernière synchro ; un <b>point rouge</b> signale une erreur (détail dans la fenêtre).</p>"
+            title: "Envoyer sur GitHub",
+            body: "<p>Dans PowerShell :</p>",
+            code: "cd D:\\GOLF\\discotheque\ngit add -A\ngit commit -m \"profil\"\ngit push",
+            tip: "« nothing to commit » : rien n'a changé depuis la dernière publication."
           },
           {
-            title: "Autoriser l'accès à chaque session",
-            body: "<p>Comme pour <code>datastorage</code>, Chrome redemande l'accès au dossier du Drive à chaque ouverture : la demande part au clic qui suit celui de <code>datastorage</code>, ou avec le bouton <b>Autoriser l'accès au dossier</b> de la fenêtre.</p>",
-            tip: "Si Chrome propose « Autoriser à chaque visite », choisissez-le : plus de question ensuite."
-          },
-          {
-            title: "Les boutons de la fenêtre",
-            body: "<ul><li><b>Synchroniser maintenant</b> : copie tout de suite les derniers changements.</li><li><b>Changer de dossier</b> : un autre dossier du Drive (la copie y est refaite en entier).</li><li><b>Tout recopier</b> : recopie tout, même ce qui n'a pas changé (si des fichiers ont été effacés à la main dans le Drive).</li></ul>"
-          }
-        ]
-      },
-      {
-        title: "En cas de souci, restaurer",
-        steps: [
-          {
-            title: "Si la synchro échoue",
-            body: "<ul><li><b>« Dossier du Drive introuvable »</b> : Google Drive est-il lancé (icône dans la barre des tâches) ? Le dossier a-t-il été déplacé ou renommé ? Sinon <b>Changer de dossier</b>.</li><li><b>« Autorisez d'abord le dossier datastorage »</b> : bouton <b>Autoriser l'accès</b> du bandeau en bas de page.</li><li><b>Rien sur drive.google.com</b> : Google Drive envoie en arrière-plan, vérifiez son icône (en pause, hors ligne).</li></ul>"
-          },
-          {
-            title: "Restaurer sur un nouveau PC",
-            body: "<p>Récupérez le code de l'app (<code>conductor/app</code>), copiez <code>G:\\Mon Drive\\conductor\\datastorage</code> à côté, puis ouvrez <code>app/conductor.html</code> dans Chrome et autorisez <code>datastorage</code>.</p>",
-            tip: "Pour une copie ponctuelle sur une clé ou un disque externe, Maj + A fait toujours une archive .zip complète."
+            title: "Vérifier",
+            body: "<p>1 à 2 min après, ouvrez <code>https://finsch.github.io/discotheque/</code> (ou <b>Voir le site</b> dans la fenêtre). Pas à jour : <code>Ctrl + F5</code>.</p>"
           }
         ]
       }

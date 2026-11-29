@@ -85,7 +85,7 @@
   ALL.forEach(a => (a.plays || []).forEach(p => {
     const d = new Date(p.startedAt || p.at);
     if (isNaN(d)) return;
-    PLAYS.push({ a, d, end: new Date(p.at), sec: p.seconds || durationOf(a) });
+    PLAYS.push({ a, d, end: new Date(p.at), sec: p.seconds || durationOf(a), dev: p.device === "a12" ? "a12" : "pc" });
   }));
 
   const REAL = { plays: PLAYS, listen: LISTEN, added: addedAt, demo: false };
@@ -112,7 +112,10 @@
       const d = new Date(day);
       d.setHours(hour, Math.floor(rnd() * 60), 0, 0);
       const sec = durationOf(a) || 2400;
-      plays.push({ a, d, end: new Date(d.getTime() + sec * 1000), sec });
+      // Dehors (A12) : surtout les trajets de semaine, matin et fin de journée
+      const commute = day.getDay() % 6 && ((hour >= 7 && hour <= 9) || (hour >= 17 && hour <= 19));
+      const dev = rnd() < (commute ? 0.7 : 0.06) ? "a12" : "pc";
+      plays.push({ a, d, end: new Date(d.getTime() + sec * 1000), sec, dev });
       const k = dayKey(d);
       listen[k] = (listen[k] || 0) + sec;
     };
@@ -516,6 +519,10 @@
     s5.appendChild(recs);
     root.appendChild(s5);
 
+    // --- Dehors (A12) · à la maison (PC) ---
+    const away = devicesSection(S);
+    if (away) root.appendChild(away);
+
     // --- Les moins écoutés ---
     const present = S.collection.filter(a => { const d = S.added(a); return !d || Number(d.slice(0, 4)) <= year; });
     const counts = new Map(S.albums.map(r => [r.a.id, r]));
@@ -534,6 +541,85 @@
     const s7 = section("votre année en une phrase");
     s7.appendChild(sentence(S));
     root.appendChild(s7);
+  }
+
+  // Dehors (A12) et à la maison (PC) : répartition, tops, habitudes. Seulement s'il y a eu des écoutes
+  // sur l'A12 cette année (écoutes marquées « a12 » ; les autres, et les anciennes, comptent pour le PC).
+  function devicesSection(S) {
+    const a12 = S.plays.filter(p => p.dev === "a12"), pc = S.plays.filter(p => p.dev !== "a12");
+    if (!a12.length) return null;
+    const secOf = list => list.reduce((s, p) => s + p.sec, 0);
+    const secA = secOf(a12), secP = secOf(pc), total = secA + secP || 1;
+    const s = section("dehors · à la maison");
+    s.appendChild(el("p", "wr-hint", "Les albums écoutés sur l'A12 (conductor-ON) et sur le PC."));
+
+    // Répartition du temps
+    const bar = el("div", "wr-fam");
+    const leg = el("div", "wr-leg wr-leg-dev");
+    [["A12 · dehors", secA, a12, "#e5c07b"], ["PC · à la maison", secP, pc, "#8a8a8a"]].forEach(([label, sec, list, color]) => {
+      const seg = el("span");
+      seg.style.width = (sec / total * 100) + "%";
+      seg.style.background = color;
+      seg.title = label + " : " + pct(sec, total) + " %";
+      bar.appendChild(seg);
+      const row = el("div");
+      const dot = el("i");
+      dot.style.background = color;
+      row.append(dot, document.createTextNode(label), el("span", null, hours(sec) + " · " + plural(list.length, "écoute") + " · " + pct(sec, total) + " %"));
+      leg.appendChild(row);
+    });
+    s.append(bar, leg);
+
+    // Top 3 de chaque côté
+    const cols = el("div", "wr-seasons wr-dev-cols");
+    [["dehors (A12)", a12], ["à la maison (PC)", pc]].forEach(([name, list]) => {
+      const box = el("div", "wr-season");
+      box.appendChild(el("h3", null, name));
+      const ranked = rankAlbums(list).slice(0, 3);
+      if (!ranked.length) box.appendChild(el("p", "wr-hint", "pas d'écoute"));
+      ranked.forEach((r, i) => {
+        const row = el("a", "wr-srow");
+        row.href = albumHref(r.a);
+        const c = el("span", "wr-srow-cover");
+        if (r.a.cover) { const img = el("img"); img.src = localUrl(r.a.cover); img.alt = ""; img.onerror = () => img.remove(); c.appendChild(img); }
+        const txt = el("span", "wr-srow-text");
+        txt.append(el("b", null, (i + 1) + ". " + r.a.title), el("small", null, r.a.artist + " · " + plural(r.n, "écoute")));
+        row.append(c, txt);
+        box.appendChild(row);
+      });
+      cols.appendChild(box);
+    });
+    s.appendChild(cols);
+
+    // Habitudes dehors
+    const recs = el("div", "wr-recs wr-recs-dev");
+    const rec = (label, value, sub, href) => {
+      const d = el(href ? "a" : "div", "wr-rec");
+      if (href) d.href = href;
+      d.append(el("span", null, label), el("b", null, value), el("small", null, sub));
+      recs.appendChild(d);
+    };
+    const outDays = new Set(a12.map(p => dayKey(p.d)));
+    const bestMonth = countMap(a12, p => p.d.getMonth(), p => p.sec)[0];
+    rec("jours dehors", String(outDays.size), "avec l'A12 · " + hours(secA / outDays.size) + " par jour en moyenne" +
+      (bestMonth ? " · surtout en " + MONTHS[bestMonth[0]] : ""));
+    const slots = countMap(a12, p => Math.floor(p.d.getHours() / 2));
+    if (slots.length) {
+      const [slot, n] = slots[0];
+      rec("votre heure dehors", (slot * 2) + " h – " + (slot * 2 + 2 === 24 ? "minuit" : (slot * 2 + 2) + " h"),
+        pct(n, a12.length) + " % des écoutes sur l'A12");
+    }
+    // L'album le plus « nomade » : la plus grande part de ses écoutes sur l'A12 (2 au moins)
+    const nomad = rankAlbums(a12).filter(r => r.n >= 2).map(r => {
+      const all = S.plays.filter(p => p.a.id === r.a.id).length;
+      return { r, all, share: r.n / all };
+    }).sort((x, y) => y.share - x.share || y.r.n - x.r.n)[0];
+    if (nomad) rec("le plus nomade", nomad.r.a.title, nomad.r.a.artist + " · " + nomad.r.n + " de ses " + plural(nomad.all, "écoute") +
+      " sur l'A12", albumHref(nomad.r.a));
+    const gA = topGenres(a12, 1)[0], gP = topGenres(pc, 1)[0];
+    if (gA) rec("le genre du dehors", gA, gP && gP !== gA ? "à la maison : " + gP : "comme à la maison");
+    s.appendChild(recs);
+    return s;
   }
 
   // Bilan d'un mois (clic sur sa barre)

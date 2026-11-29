@@ -56,7 +56,7 @@ curl -fsSL http://192.168.36.113:8765/mobile/install.sh | bash
 ```
 
 Tapez-la dans **Termux**. Elle installe Node.js, le serveur dans `~/conductor`, et les boutons
-**conductor-dehors** / **conductor-dehors-stop**. À la fin : **un code à 4 chiffres**, notez-le.
+**conductor-ON** / **conductor-OFF**. À la fin : **un code à 4 chiffres**, notez-le.
 
 > L'adresse du PC change selon le branchement (câble : `192.168.36.x`, wifi de l'iPhone : `172.20.10.x`).
 > Prenez toujours celle que la fenêtre affiche à ce moment-là.
@@ -80,9 +80,9 @@ le bouton ne sert plus qu'après une mise à jour de conductor. (code de l'app).
 ### 6. Vérifier, encore branché
 
 - Ajoutez le widget : appui long sur l'accueil → **Widgets** → **Termux:Widget**.
-- Touchez **conductor-dehors** : une fenêtre Termux s'ouvre **et reste ouverte**, puis Chrome affiche
+- Touchez **conductor-ON** : une fenêtre Termux s'ouvre **et reste ouverte**, puis Chrome affiche
   l'écran de conductor. avec **« Navidrome : prêt »**, l'adresse et le QR code de la télécommande.
-- **conductor-dehors-stop** pour arrêter.
+- **conductor-OFF** pour arrêter.
 
 ---
 
@@ -138,27 +138,27 @@ le réseau, tant que les deux ont internet.
 
 1. Câble débranché (ou **USB tethering** désactivé). L'A12 a internet : wifi de l'iPhone ou sa propre 4G.
 2. Tailscale actif sur l'A12 et sur l'iPhone.
-3. Écouteurs sur l'A12 → **conductor-dehors**. Laissez la fenêtre Termux ouverte, revenez à Chrome.
+3. Écouteurs sur l'A12 → **conductor-ON**. Laissez la fenêtre Termux ouverte, revenez à Chrome.
 4. Écran de conductor. : « Navidrome : prêt » → **Commencer** (Chrome ne joue le son qu'après un toucher
    sur la page ; ensuite la télécommande fait tout).
-5. Sur l'iPhone, Safari : `http://100.x.x.x:8765` (adresse Tailscale de l'A12 ; elle figure aussi sur l'écran
-   de conductor., ligne « Sinon : … ») → code affiché sur l'A12. Ajoutez la page à l'écran d'accueil.
-   **Tailscale pour ouvrir, réseau local pour durer** : l'adresse `100.x` ne change pas (marque-page, code
-   gardé). Une fois ouverte, la télécommande essaie en douce l'adresse locale de l'A12 sur le partage de
-   l'iPhone et bascule dessus dès qu'elle répond (en haut : « via réseau local »). Elle ne dépend plus
-   d'internet : tunnels et zones blanches passent. Si le réseau local décroche, retour sur Tailscale en
-   moins de 10 s. L'adresse locale IPv6 change à chaque connexion : le QR code ne sert qu'en secours,
-   quand Tailscale ne charge pas (lancement sans réseau).
+5. Sur l'iPhone : scannez le QR code de l'écran de l'A12. Il donne l'adresse **Tailscale** de l'A12
+   (`http://100.x.x.x:8765`, qui ne change pas) → code affiché sur l'A12. Ajoutez la page à l'écran d'accueil.
+   **Tailscale d'abord, réseau local en secours** : la télécommande reste sur Tailscale (en haut : « via
+   Tailscale »). Si Tailscale ne répond plus (tunnel, zone blanche, internet coupé), elle passe en moins de
+   10 s sur l'adresse locale de l'A12 sur le partage de l'iPhone (« via réseau local »), qui marche sans
+   internet ; elle réessaie Tailscale toutes les 20 s et y revient dès qu'il répond. L'adresse locale IPv6
+   change à chaque connexion : la télécommande l'apprend toute seule. Sans Tailscale du tout (lancement sans
+   réseau) : l'adresse locale est sur l'écran de conductor., ligne « Sinon : … ».
 6. Lancez un album depuis l'iPhone, ouvrez les paroles (bouton micro), éteignez l'écran de l'A12.
-7. En rentrant : laissez conductor-dehors tourner, branchez l'A12 au PC (**USB tethering**) et ouvrez
-   conductor. sur le PC : la synchro se fait toute seule (partie E). Ensuite seulement, **conductor-dehors-stop**.
+7. En rentrant : laissez conductor-ON tourner, branchez l'A12 au PC (**USB tethering**) et ouvrez
+   conductor. sur le PC : la synchro se fait toute seule (partie E). Ensuite seulement, **conductor-OFF**.
 
 ---
 
 ## E. De retour : la synchro avec le PC
 
 Automatique, dès que l'A12 répond au PC : câble USB avec **USB tethering**, ou même wifi, et le serveur
-de l'A12 lancé (**conductor-dehors**, ou il tourne encore depuis l'installation).
+de l'A12 lancé (**conductor-ON**, ou il tourne encore depuis l'installation).
 
 1. **À l'ouverture de conductor. sur le PC, A12 → PC d'abord**, avant tout le reste : ce qui a été fait
    sur l'A12 depuis la dernière synchro revient sur le PC. Un message en bas à droite le résume
@@ -171,15 +171,17 @@ de l'A12 lancé (**conductor-dehors**, ou il tourne encore depuis l'installation
    garde la collection telle que le PC l'a envoyée la dernière fois, ce qui permet de savoir exactement ce
    qui a changé sur le téléphone.
 2. **Puis PC → A12, au fil de l'eau** : `datastorage` repart vers l'A12 (seulement ce qui a changé),
-   puis une vingtaine de secondes après chaque enregistrement, comme la sauvegarde Google Drive.
+   puis une vingtaine de secondes après chaque enregistrement.
    Si conductor. est ouvert sur l'A12 à ce moment-là, il reprend aussitôt la collection reçue.
 3. **A12 branché plus tard** : conductor. réessaie chaque minute ; la synchro part dès qu'il répond.
    **Musique qui continue sur l'A12 une fois branché** : le PC regarde toutes les 30 s s'il y a du nouveau
    (requête légère) et rapatrie aussitôt les nouvelles écoutes. En reprenant la collection du PC, l'A12
    réapplique ce qu'il a fait depuis le dernier passage du PC : rien ne se perd, rien n'est compté deux fois.
-4. **Fermeture de l'onglet** : s'il reste quelque chose à écrire dans `datastorage`, à envoyer à l'A12
-   ou au Google Drive, Chrome demande confirmation (« Quitter le site ? ») et l'envoi part tout de suite.
+4. **Fermeture de l'onglet** : s'il reste quelque chose à écrire dans `datastorage` ou à envoyer à
+   l'A12, Chrome demande confirmation (« Quitter le site ? ») et l'envoi part tout de suite.
    Restez sur la page quelques secondes : « Tout est synchronisé : vous pouvez fermer l'onglet ».
+
+`Maj + A` lance la synchro PC ↔ A12 tout de suite (message en bas à droite : ce qui a été reçu et envoyé).
 
 La fenêtre **Écouter dehors (A12)** montre l'état (« A12 connecté » ou « injoignable pour l'instant »),
 la dernière synchro et ce qui a été reçu.
@@ -187,17 +189,33 @@ la dernière synchro et ce qui a été reçu.
 > Si `datastorage` n'est pas encore autorisé sur le PC à l'ouverture, la fusion se fait quand même ;
 > les paroles et pochettes de l'A12 et l'envoi vers l'A12 suivent dès l'autorisation (premier clic).
 
+**Reprendre là où l'autre s'est arrêté.** Chaque appareil note où il en est (album, morceau, position,
+file d'attente) et l'envoie au serveur de l'A12 : à la pause, au changement de morceau, à la fermeture du
+lecteur, et toutes les minutes pendant la lecture. En ouvrant conductor. sur l'autre appareil, une carte
+**Reprendre ici** propose la suite (« Arrêté sur le PC · il y a 5 min · Morceau 4 à 2:05 ») : même morceau,
+même seconde, même file d'attente. Un album commencé sur l'un et fini sur l'autre compte pour une seule
+écoute. × pour ignorer. Il faut que le PC puisse joindre l'A12 au moment où vous arrêtez (même wifi,
+câble ou Tailscale) : arrêtez la musique sur le PC avant de partir.
+
+**Garde-fous** (après les écoutes perdues du 28 novembre 2026, PC et A12 allumés en même temps avec une
+connexion instable) :
+- une écoute n'est **jamais retirée** par la fusion, d'un côté comme de l'autre ;
+- la page de l'A12 doit **reprendre la dernière collection envoyée par le PC** avant de pouvoir réécrire
+  la sienne. Un onglet resté en arrière-plan sur une ancienne version (Chrome gelé, puis réveillé) ne peut
+  plus écraser l'envoi du PC : le serveur refuse l'écriture, la page reprend l'envoi, réapplique ce
+  qu'elle a fait depuis, puis enregistre.
+
 ---
 
 ## F. Chez vous : un seul bouton
 
-**conductor-dehors** lance aussi tout ce que lance le bouton **conductor** : Navidrome et le serveur SSH
+**conductor-ON** lance aussi tout ce que lance le bouton **conductor** : Navidrome et le serveur SSH
 (port 8022, pour envoyer de la musique avec WinSCP). Vous pouvez donc l'utiliser pour les sessions sur
 le PC : le PC joue les fichiers du téléphone comme d'habitude, et en plus la synchro A12 ↔ PC est active.
 Chrome sur l'A12 ne sert pas pendant une session sur le PC (fermez-le si vous voulez ; le serveur et Navidrome
 continuent tant que la fenêtre Termux est ouverte). Ne lancez pas la lecture sur les deux à la fois ;
 la télécommande de l'iPhone pilote celui dont vous ouvrez l'adresse (pour une session PC : l'adresse du PC).
-**conductor-dehors-stop** arrête tout (Navidrome, serveur de conductor., serveur SSH).
+**conductor-OFF** arrête tout (Navidrome, serveur de conductor., serveur SSH).
 
 ---
 
@@ -206,13 +224,14 @@ la télécommande de l'iPhone pilote celui dont vous ouvrez l'adresse (pour une 
 | Signe | Cause | Que faire |
 |---|---|---|
 | `curl: (28) Failed to connect … after 31000 ms` | Mauvaise adresse du PC (le câble et le wifi n'ont pas la même) ou pare-feu Windows (réseau « public ») | Prenez l'adresse affichée par la fenêtre **à ce moment-là** ; testez-la dans Chrome sur l'A12 (`http://ADRESSE:8765` doit montrer la télécommande). Pare-feu : PowerShell **administrateur** → `New-NetFirewallRule -DisplayName "conductor. relais" -Direction Inbound -Protocol TCP -LocalPort 8765 -Action Allow -Profile Any` |
+| Des écoutes faites sur le PC ont disparu (PC et A12 allumés ensemble) | A12 pas à jour : sa page, restée sur une ancienne collection, réécrivait par-dessus l'envoi du PC | Mettez l'A12 à jour (quick guide 3) ; les écoutes perdues peuvent être réinscrites à la main dans `datastorage/collection.js` (conductor. fermé), copie de sécurité d'abord |
 | L'installation échoue alors que le PC répond | Relais du PC lancé avant une mise à jour | Télécommande du PC → **Arrêter** → **Démarrer** |
 | `127.0.0.1:8765/app/…` affiche « introuvable » | Le code de l'app n'a pas encore été envoyé | Étape A5 |
-| « This site can't be reached » au lancement de conductor-dehors | Ancien lanceur (Chrome ouvert avant que le serveur réponde) | Relancez la commande d'installation (A3) |
-| Navidrome démarre puis s'arrête 2 s après (`Stopping HTTP server` dans `~/navidrome.log`) | Ancien lanceur : la fenêtre Termux fermée emportait Navidrome et le serveur | Relancez la commande d'installation (A3) ; la fenêtre de conductor-dehors doit rester ouverte |
+| « This site can't be reached » au lancement de conductor-ON | Ancien lanceur (Chrome ouvert avant que le serveur réponde) | Relancez la commande d'installation (A3) |
+| Navidrome démarre puis s'arrête 2 s après (`Stopping HTTP server` dans `~/navidrome.log`) | Ancien lanceur : la fenêtre Termux fermée emportait Navidrome et le serveur | Relancez la commande d'installation (A3) ; la fenêtre de conductor-ON doit rester ouverte |
 | Après quelques minutes : musique coupée, « Navidrome ne répond pas », « Pas de réseau », télécommande sans hôte | Android coupe les programmes de Termux en arrière-plan | Partie B |
-| Rien ne joue (ni depuis l'iPhone, ni sur l'A12, ni dans l'interface web de Navidrome), alors que les albums s'affichent ; `~/navidrome.log` : `Scanner: Invalid symlink … permission denied` | Android a retiré à Termux l'accès au stockage (la musique) ; Navidrome garde les métadonnées mais ne lit plus les fichiers | Dans Termux : `termux-setup-storage` → **Allow** ; **Settings → Apps → Termux → Permissions → Files and media → Allow management of all files**. Vérifiez : `ls ~/storage/shared` liste vos dossiers. Puis conductor-dehors-stop, conductor-dehors. conductor-dehors prévient dans Termux si l'accès a encore disparu |
-| Après un redémarrage, « Navidrome ne répond pas » ; `pgrep -a navidrome` n'affiche rien ; `curl … :4533` → `000` | Ancien lanceur : conductor-dehors relancé pendant que Navidrome finissait de s'arrêter, il ne le relançait pas | Relancez la commande d'installation (A3) ; en attendant, attendez 5 s entre conductor-dehors-stop et conductor-dehors |
+| Rien ne joue (ni depuis l'iPhone, ni sur l'A12, ni dans l'interface web de Navidrome), alors que les albums s'affichent ; `~/navidrome.log` : `Scanner: Invalid symlink … permission denied` | Android a retiré à Termux l'accès au stockage (la musique) ; Navidrome garde les métadonnées mais ne lit plus les fichiers | Dans Termux : `termux-setup-storage` → **Allow** ; **Settings → Apps → Termux → Permissions → Files and media → Allow management of all files**. Vérifiez : `ls ~/storage/shared` liste vos dossiers. Puis conductor-OFF, conductor-ON. conductor-ON prévient dans Termux si l'accès a encore disparu |
+| Après un redémarrage, « Navidrome ne répond pas » ; `pgrep -a navidrome` n'affiche rien ; `curl … :4533` → `000` | Ancien lanceur : conductor-ON relancé pendant que Navidrome finissait de s'arrêter, il ne le relançait pas | Relancez la commande d'installation (A3) ; en attendant, attendez 5 s entre conductor-OFF et conductor-ON |
 | Adresse `192.0.0.4` sur l'écran de conductor. ou dans `ifconfig` | Adresse interne d'Android en 4G, injoignable | Ignorez-la ; utilisez Tailscale (partie C) |
 | Safari : « your iPhone is not connected to the internet » | L'iPhone ne joint pas les appareils de son propre partage | Tailscale (partie C), adresse `100.x.x.x` |
 | L'A12 n'a plus internet quand Tailscale est actif | Exit node ou DNS de Tailscale | Partie C, point 2 |
@@ -221,7 +240,7 @@ la télécommande de l'iPhone pilote celui dont vous ouvrez l'adresse (pour une 
 | `adb devices` → `unauthorized`, pas de fenêtre « Allow USB debugging? » | Ancienne autorisation, ou mode USB | **Developer options → Revoke USB debugging authorizations**, USB debugging off / on, rebranchez ; notification USB → **Transferring files** ; acceptez la fenêtre (cochez « Always allow ») |
 | Le code à 4 chiffres ne se tape pas dans la fenêtre du PC | Ancienne version (le clavier repartait vers la page) | Actualisez conductor. (`Ctrl + F5`) |
 | « Envoi… » sans progression | Ancienne version (attendait l'accès au dossier app) | Actualisez conductor. ; le code de l'app passe maintenant par le relais |
-| Les écoutes faites dehors ne reviennent pas sur le PC | L'A12 ne répond pas au PC, ou serveur de l'A12 trop ancien | Fenêtre **Écouter dehors (A12)** : « A12 connecté » ? Sinon câble + **USB tethering** (ou même wifi) et **conductor-dehors** lancé. « Serveur du téléphone trop ancien » : relancez la commande d'installation (A3) |
+| Les écoutes faites dehors ne reviennent pas sur le PC | L'A12 ne répond pas au PC, ou serveur de l'A12 trop ancien | Fenêtre **Écouter dehors (A12)** : « A12 connecté » ? Sinon câble + **USB tethering** (ou même wifi) et **conductor-ON** lancé. « Serveur du téléphone trop ancien » : relancez la commande d'installation (A3) |
 | « Quitter le site ? » à la fermeture de l'onglet | Une synchro (datastorage, A12 ou Drive) n'est pas terminée | Restez sur la page quelques secondes, jusqu'à « Tout est synchronisé », puis fermez |
 | Le volume de l'A12 ne se règle pas depuis l'iPhone | Termux:API absent | Installez l'appli Termux:API (F-Droid), puis relancez l'installation (A3) |
 | L'iPhone joint l'A12 mais rien ne joue | Pas encore touché **Commencer** sur l'A12, ou Navidrome arrêté | Touchez **Commencer** ; vérifiez « Navidrome : prêt » |
@@ -245,6 +264,6 @@ doit répondre autre chose que `000`) ; `ls ~/storage/shared` doit lister vos do
 | `~/conductor/app` | Code de l'app (envoyé par le PC) et serveur (`tools/remote/relay.js`, `mobile.js`) |
 | `~/conductor/datastorage` | Copie de `datastorage` (écoutes faites dehors comprises) |
 | `~/conductor/.sync-base-collection.js` | La collection telle que le PC l'a envoyée la dernière fois (base de la fusion) |
-| `~/conductor/start.sh`, `stop.sh` | Lancement et arrêt (boutons conductor-dehors / -stop) |
+| `~/conductor/start.sh`, `stop.sh` | Lancement et arrêt (boutons conductor-ON / -stop) |
 | `~/conductor/app/tools/remote/relay.log` | Journal du serveur (appairages, envois reçus) |
-| `~/navidrome.log` | Journal de Navidrome lancé par conductor-dehors |
+| `~/navidrome.log` | Journal de Navidrome lancé par conductor-ON |

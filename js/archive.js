@@ -1,4 +1,4 @@
-// conductor. — archive complète en un clic (pied de page, Maj + A)
+// conductor. — archive complète en un clic (pied de page, Maj + Z)
 //
 // Tout datastorage (collection, sauvegardes, pochettes, paroles, journal), le code de l'app
 // (sans .git ni fichiers audio) et les réglages gardés dans le navigateur (adresses du
@@ -234,7 +234,7 @@ const Archive = (function () {
     // Choisir un dossier ou autoriser prend du temps : le geste de l'utilisateur a pu
     // expirer, et la fenêtre « Enregistrer sous » serait refusée → un second clic
     if (window.showSaveFilePicker && navigator.userActivation && !navigator.userActivation.isActive) {
-      flash((app ? "Dossier app autorisé" : "Sans le code de l'app") + " · appuyez de nouveau sur archive (ou Maj + A) pour enregistrer.", 8000);
+      flash((app ? "Dossier app autorisé" : "Sans le code de l'app") + " · appuyez de nouveau sur archive (ou Maj + Z) pour enregistrer.", 8000);
       return;
     }
     let target = null;

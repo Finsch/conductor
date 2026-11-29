@@ -54,7 +54,20 @@ const PhoneDir = (function () {
         },
         async truncate() {},
         async seek() {},
-        async close() { await call("PUT", "/api/file", path, new Blob(parts)); },
+        async close() {
+          // collection.js : avec la signature de la dernière collection du PC reprise (refus sinon)
+          let extra = "";
+          if (path === "collection.js") {
+            let adopted = "";
+            try { adopted = localStorage.getItem("conductor01.phone.adopted") || ""; } catch (e) {}
+            extra = "&adopted=" + encodeURIComponent(adopted);
+          }
+          try { await call("PUT", "/api/file", path, new Blob(parts), extra); }
+          catch (e) {
+            if (path === "collection.js" && e.name === "InvalidModificationError") window.dispatchEvent(new Event("phone:stale-write"));
+            throw e;
+          }
+        },
         async abort() { parts.length = 0; }
       };
     }
