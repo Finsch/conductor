@@ -118,6 +118,16 @@
     return e;
   }
 
+  function albumLink(a) {
+    const label = a.title + " — " + a.artist;
+    if (document.documentElement.classList.contains("a12-ui") || !Playback.openAlbum) return el("b", null, label);
+    const b = el("a", "ho-album", label);
+    b.href = "#pages/album.html?id=" + encodeURIComponent(a.id);
+    b.title = "Ouvrir la page de l'album";
+    b.addEventListener("click", e => { e.preventDefault(); Playback.openAlbum(a.id); });
+    return b;
+  }
+
   function render() {
     document.dispatchEvent(new CustomEvent("handoff:change"));
     const o = offer();
@@ -134,7 +144,7 @@
     const text = el("div", "ho-text");
     text.append(
       el("span", "ho-kicker", (live ? "En cours sur " : "Arrêté sur ") + NAMES[OTHER] + " · " + ago(o.at)),
-      el("b", null, a.title + " — " + a.artist),
+      albumLink(a),
       el("span", "ho-where", "Morceau " + ((o.index || 0) + 1) + (o.trackTitle ? " « " + o.trackTitle + " »" : "") + " à " + mmss(o.time || 0) +
         ((o.queue || []).length > 1 ? " · " + ((o.queue.length - 1) + " album" + (o.queue.length > 2 ? "s" : "") + " en file") : ""))
     );
@@ -150,6 +160,12 @@
     close.title = "Ne pas reprendre";
     close.setAttribute("aria-label", "Ne pas reprendre");
     close.addEventListener("click", () => { ls.set(DISMISS_KEY, o.at); card.hidden = true; });
+    // Pochette et nom de l'album : page de l'album (interface complète ; sur l'A12 en mode téléphone, rien)
+    if (!document.documentElement.classList.contains("a12-ui")) {
+      cover.classList.add("is-link");
+      cover.title = "Ouvrir la page de l'album";
+      cover.addEventListener("click", () => Playback.openAlbum(a.id));
+    }
     card.replaceChildren(cover, text, go, close);
     card.hidden = false;
   }

@@ -75,6 +75,7 @@
           </div>
         </div>
         <p class="player-note" id="p-note"></p>
+        <button type="button" class="text-btn queue-add" id="queue-next" hidden>↳ lire ensuite</button>
         <button type="button" class="text-btn queue-add" id="queue-add" hidden>+ file d'attente</button>
 
         <!-- Titres -->
@@ -138,7 +139,7 @@
           <button type="button" class="btn btn-ghost btn-small" id="delete-btn">Supprimer</button>
         </div>
         <div class="entry-actions" id="delete-confirm" hidden>
-          <span class="hint-inline">Supprimer cet album et ses écoutes ?</span>
+          <span class="hint-inline" title="Ses écoutes et thoughts restent dans le journal et les stats ; il apparaît dans insights → albums supprimés">Retirer cet album de la collection ? (ses écoutes restent dans les stats)</span>
           <button type="button" class="btn btn-small" id="delete-yes">Supprimer</button>
           <button type="button" class="btn btn-ghost btn-small" id="delete-no">Annuler</button>
         </div>

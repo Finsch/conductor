@@ -187,14 +187,14 @@ function profileSiteApp() {
     if (thoughts) tabs.push(["critiques", "#/critiques", "Thoughts · " + thoughts]);
     const now = P.now && byId.get(P.now.id);
     const facts = [plural(P.albums.length, "album")];
-    if (P.show.plays && plays) facts.push(plural(plays, "écoute"));
+    if (P.show.plays && plays) facts.push(plural(plays, "spin"));
     facts.push("mis à jour le " + date(P.generatedAt));
     return '<header class="top"><div class="wrap"><div class="brand">' +
       '<h1><a href="#/">' + esc(P.title || "conductor.") + '</a></h1>' +
       (P.bio ? '<p>' + esc(P.bio) + '</p>' : "") +
       '<p class="facts">' + esc(facts.join(" · ")) + '</p>' +
       '<nav class="nav">' + tabs.map(([k, h, t]) => '<a href="' + h + '"' + (route === k ? ' class="is-on"' : "") + '>' + esc(t) + '</a>').join("") + '</nav></div>' +
-      (now ? '<a class="now" href="' + albumHref(now) + '">' + img(now) + '<div><small>Dernière écoute</small><b>' + esc(now.t) + '</b><span>' + esc(now.ar) + '</span></div></a>' : "") +
+      (now ? '<a class="now" href="' + albumHref(now) + '">' + img(now) + '<div><small>Dernier spin</small><b>' + esc(now.t) + '</b><span>' + esc(now.ar) + '</span></div></a>' : "") +
       '</div></header>';
   }
   const footer = () => '<footer class="foot"><div class="wrap"><span>' + esc(P.title || "conductor.") + ' · catalogue en lecture seule</span>' +
@@ -280,8 +280,8 @@ function profileSiteApp() {
       : "https://musicbrainz.org/search?type=release_group&query=" + encodeURIComponent(a.ar + " " + a.t)) + '" target="_blank" rel="noopener">MusicBrainz ↗</a>');
     const facts = [];
     if (P.show.tiers && a.tier) facts.push([a.tier, TIERS[a.tier]]);
-    if (P.show.plays) facts.push([String(a.pl || 0), (a.pl || 0) > 1 ? "écoutes" : "écoute"]);
-    if (P.show.plays && a.ls) facts.push([date(a.ls), "dernière écoute"]);
+    if (P.show.plays) facts.push([String(a.pl || 0), (a.pl || 0) > 1 ? "spins" : "spin"]);
+    if (P.show.plays && a.ls) facts.push([date(a.ls), "dernier spin"]);
     if (a.ad) facts.push([date(a.ad), "dans la collection depuis"]);
     const bacs = P.bacs.filter(b => b.albums.includes(a.id));
     const tracks = (a.tr || []).map((t, i) => '<li><span class="n">' + (t.n || i + 1) + '</span><span>' + esc(t.t) + '</span><span class="s">' + (t.f ? "★" : "") + '</span><span class="d">' + (t.d ? mmss(t.d) : "") + '</span></li>').join("");

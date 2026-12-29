@@ -349,6 +349,7 @@
     "sd:remove": id => { if (typeof SD !== "undefined") SD.remove(id); },
     "sd:allow": () => { if (typeof SD !== "undefined") SD.allow(); },
     addToQueue: id => addToQueue(id),
+    playNext: id => playNext(id),
     star: () => starWithFlash(),
     removeFromQueue: id => removeFromQueue(id),
     moveInQueue: (a, b) => moveInQueue(a, b),
@@ -496,10 +497,22 @@
     };
   }
 
+  // Album interrompu à la main (un autre lancé par-dessus) : sa progression est gardée 3 min.
+  // Relancé dans ce délai (par mégarde…), il reprend au même morceau, à la même position, et
+  // son écoute continue (même début, morceaux déjà entendus).
+  const PARK_MS = 3 * 60 * 1000;
+  let parked = null;   // { snap, until }
+
   function playAlbum(meta, tracks, index, fromQueue) {
     const same = state && state.albumId === meta.albumId;
-    const r = resumeAt && resumeAt.albumId === meta.albumId ? resumeAt : null;
+    const back = !resumeAt && parked && parked.snap.albumId === meta.albumId && Date.now() < parked.until ? parked.snap : null;
+    if (back || (parked && Date.now() >= parked.until)) parked = null;
+    const r = resumeAt && resumeAt.albumId === meta.albumId ? resumeAt : back;
     resumeAt = null;
+    // L'album en cours, entamé et pas fini, cède la place : gardé pour une reprise
+    if (state && !same && !audio.ended && (state.startedAt || (audio.currentTime || 0) > 5)) {
+      parked = { snap: handoffSnapshot(), until: Date.now() + PARK_MS };
+    }
     if (!fromQueue && !same && queue.length) { queue = []; saveQueue(); }
     if (!same) flushTime();   // temps d'écoute de l'album précédent
     state = Object.assign({}, meta, {
@@ -705,6 +718,15 @@
   function addToQueue(albumId) {
     if (!albumId) return false;
     queue.push(albumId);
+    saveQueue();
+    emit();
+    return true;
+  }
+
+  // « Lire ensuite » : en tête de la file, juste après l'album en cours
+  function playNext(albumId) {
+    if (!albumId) return false;
+    queue.unshift(albumId);
     saveQueue();
     emit();
     return true;
@@ -1518,20 +1540,24 @@
     lyFooter("paroles : " + source, [
       ["modifier", () => startEdit(lines, source)],
       ["recaler", () => startSync(lines.filter(l => l.text).map(l => l.text).join("\n"))],
-      ["coller", () => startPaste(true)],
-      ["importer .lrc", pickLrc], ["Lyricsify ↗", openLyricsify]
+      // coller : la zone montre les paroles avec leurs horodatages ([00:12.40]…), gardés si on n'y touche pas
+      ["coller", () => startPaste(Karaoke.toLrc(lines).replace(/^\[(ar|al|ti|by|length|offset):[^\]]*\]\s*\n/gim, "").trim())],
+      ["Lyricsify ↗", openLyricsify],
+      ["réessayer", retryLyrics]
     ]);
     lyBox().scrollTop = 0;
     startLyricsLoop();
   }
 
-  function showPlain(text, source) {
+  function showPlain(text, source, retry) {
     lyBox().replaceChildren(...text.replace(/\r/g, "").split("\n").map(line =>
       el("p", "fs-ly-line is-plain" + (line.trim() ? "" : " is-gap"), line.trim() || " ")));
     lyFooter("paroles non synchronisées · " + source, [
-      ["caler les paroles", () => startSync(text), true],
-      ["coller", () => startPaste(true)],
-      ["importer .lrc", pickLrc], ["Lyricsify ↗", openLyricsify]
+      ...(retry ? [["réessayer LRCLIB", retryLyrics, true]] : []),
+      ["caler les paroles", () => startSync(text), !retry],
+      ["coller", () => startPaste(text)],
+      ["Lyricsify ↗", openLyricsify],
+      ...(retry ? [] : [["réessayer", retryLyrics]])
     ]);
     lyBox().scrollTop = 0;
   }
@@ -1567,17 +1593,36 @@
       albumId: state.albumId, artist: state.artist, album: (a && a.title) || state.title,
       title: t.title, duration: t.duration || duration(), src: t.src
     };
+    lyOffline = false;
     Karaoke.find(lyInfo).then(res => {
       if (key !== lyKey || sync) return;   // morceau changé, ou calage commencé entre-temps
       lyPlain = res && res.plain || null;
       if (res && res.lines && res.lines.length) showSynced(res.lines, res.source);
+      else if (res && res.offline) {
+        // LRCLIB n'a pas répondu : on le dit, « réessayer », et nouvel essai tout seul au retour d'internet
+        lyOffline = true;
+        if (res.plain) showPlain(res.plain, res.source + " · LRCLIB injoignable", true);
+        else lyricsMessage("LRCLIB injoignable (connexion ?) : les paroles n'ont pas pu être cherchées.", [["réessayer", retryLyrics, true], ["coller des paroles", startPaste], ["Lyricsify ↗", openLyricsify]]);
+      }
       else if (res && res.plain) showPlain(res.plain, res.source);
-      else if (res && res.instrumental) lyricsMessage("Instrumental ♪", [["coller des paroles", startPaste], ["importer .lrc", pickLrc], ["Lyricsify ↗", openLyricsify]]);
-      else lyricsMessage("Pas de paroles trouvées pour ce morceau.", [["coller des paroles", startPaste, true], ["importer .lrc", pickLrc], ["Lyricsify ↗", openLyricsify]]);
+      else if (res && res.instrumental) lyricsMessage("Instrumental ♪", [["coller des paroles", startPaste], ["Lyricsify ↗", openLyricsify], ["réessayer", retryLyrics]]);
+      else lyricsMessage("Pas de paroles trouvées pour ce morceau.", [["coller des paroles", startPaste, true], ["Lyricsify ↗", openLyricsify], ["réessayer", retryLyrics]]);
     }).catch(() => {
-      if (key === lyKey) lyricsMessage("Paroles indisponibles (hors ligne ?).", [["coller des paroles", startPaste], ["importer .lrc", pickLrc], ["Lyricsify ↗", openLyricsify]]);
+      if (key !== lyKey) return;
+      lyOffline = true;
+      lyricsMessage("Paroles indisponibles (hors ligne ?).", [["réessayer", retryLyrics, true], ["coller des paroles", startPaste], ["Lyricsify ↗", openLyricsify]]);
     });
   }
+
+  // Relancer la recherche des paroles du morceau en cours (après une coupure)
+  let lyOffline = false;
+  function retryLyrics() {
+    if (lyInfo && typeof Karaoke !== "undefined" && Karaoke.forget) Karaoke.forget(lyInfo);
+    lyKey = "";
+    renderKaraoke();
+  }
+  // Internet revenu : nouvel essai tout seul si la dernière recherche avait échoué
+  window.addEventListener("online", () => { if (lyOffline && !sync && !lyEdit) setTimeout(retryLyrics, 1500); });
 
   // ---------- Calage à la main ----------
   // Les paroles défilent ; on appuie sur Entrée au moment où chaque ligne
@@ -1588,12 +1633,20 @@
     stopLyricsLoop();
     lyLines = null;
     const area = el("textarea", "fs-ly-paste");
-    area.placeholder = "Collez les paroles ici, une ligne par ligne chantée…\n\nContenu d'un fichier .lrc ([00:12.40]…) : les temps sont repris tels quels, sans calage.";
-    area.value = empty === true ? "" : (lyPlain || "");
+    area.placeholder = "Collez les paroles ici, une ligne par ligne chantée…\n\nContenu d'un fichier .lrc ([00:12.40]…) : les temps sont repris tels quels, sans calage.\n\nMorceau sans paroles : écrivez [Instrumental].";
+    area.value = typeof empty === "string" ? empty : (lyPlain || "");
     lyBox().replaceChildren(area);
     // Texte avec horodatages (.lrc) : bouton « utiliser », sinon « caler »
     const footer = () => {
       const timed = isLrc(area.value);
+      // « [Instrumental] » (ou « Instrumental », « ♪ ») seul : le morceau est marqué instrumental
+      if (Karaoke.isInstrumentalText(area.value)) {
+        lyFooter("morceau instrumental", [
+          ["marquer instrumental", async () => { const info = lyInfo; await Karaoke.saveInstrumental(info).catch(() => false); lyKey = ""; renderKaraoke(); }, true],
+          ["annuler", () => { lyKey = ""; renderKaraoke(); }]
+        ]);
+        return;
+      }
       lyFooter(timed ? "paroles synchronisées (.lrc) reconnues" : "coller les paroles du morceau", [
         timed ? ["utiliser ces paroles", () => importSynced(area.value), true]
               : ["caler ces paroles", () => { if (area.value.trim()) startSync(area.value, true); }, true],
@@ -1601,8 +1654,9 @@
       ]);
     };
     let wasTimed = null;
-    area.addEventListener("input", () => { const t = isLrc(area.value); if (t !== wasTimed) { wasTimed = t; footer(); } });
-    wasTimed = isLrc(area.value);
+    const kind = () => Karaoke.isInstrumentalText(area.value) ? "instr" : isLrc(area.value);
+    area.addEventListener("input", () => { const t = kind(); if (t !== wasTimed) { wasTimed = t; footer(); } });
+    wasTimed = kind();
     footer();
     setTimeout(() => area.focus(), 0);
   }
@@ -1617,7 +1671,7 @@
 
   async function importSynced(text) {
     const lines = Karaoke.parseLrc(text);
-    if (!lines || !lines.some(l => l.text)) { lyricsMessage("Aucun horodatage reconnu dans ce fichier.", [["coller des paroles", startPaste], ["importer .lrc", pickLrc], ["Lyricsify ↗", openLyricsify]]); return; }
+    if (!lines || !lines.some(l => l.text)) { lyricsMessage("Aucun horodatage reconnu dans ce fichier.", [["coller des paroles", startPaste], ["Lyricsify ↗", openLyricsify], ["réessayer", retryLyrics]]); return; }
     const info = lyInfo;
     stopLyricsLoop();
     const saved = await Karaoke.saveManual(info, lines, "fichier .lrc importé").catch(() => false);
@@ -1639,7 +1693,7 @@
   }
 
   // Lyricsify : pas d'API (et sa recherche est protégée) → recherche web limitée au site,
-  // dans un nouvel onglet ; le .lrc téléchargé s'importe ensuite avec « importer .lrc »
+  // dans un nouvel onglet ; le contenu du .lrc se colle ensuite avec « coller » (temps repris tels quels)
   function openLyricsify() {
     if (!lyInfo) return;
     const q = "site:lyricsify.com " + Karaoke.mainArtist(lyInfo.artist) + " " + Karaoke.cleanTitle(lyInfo.title);
@@ -1656,9 +1710,7 @@
       const text = await file.text().catch(() => "");
       if (isLrc(text)) importSynced(text);
       else {   // fichier sans horodatage : paroles simples, à caler
-        startPaste(true);
-        const area = lyBox().querySelector(".fs-ly-paste");
-        if (area) { area.value = text; area.dispatchEvent(new Event("input")); }
+        startPaste(text);
       }
     });
     input.click();
@@ -2019,6 +2071,8 @@
 
   let dragFrom = -1;
 
+  // Heure de fin : « 21h40 » (dans secondes)
+  const endAt = sec => { const d = new Date(Date.now() + sec * 1000); return d.getHours() + "h" + String(d.getMinutes()).padStart(2, "0"); };
   function renderPanel() {
     const list = panel.querySelector(".mq-list");
     const items = [];
@@ -2048,7 +2102,7 @@
     });
 
     list.replaceChildren(...items);
-    panel.querySelector(".mq-sum").textContent = "Total " + hm(total) + " · restant " + hm(remaining);
+    panel.querySelector(".mq-sum").textContent = "Total " + hm(total) + " · restant " + hm(remaining) + (remaining ? " · fin vers " + endAt(remaining) : "");
     panel.querySelector(".mq-clear").hidden = !albums.length;
     panel.querySelector(".mq-copy").hidden = !state && !albums.length;
 
@@ -2198,7 +2252,10 @@
   window.Playback = {
     audio,
     playAlbum, toggle, next, prev, seek, duration, close,
-    addToQueue, removeFromQueue, moveInQueue, clearQueue, playId, resume, handoffSnapshot, playTrack,
+    openAlbum: id => navigate(albumUrl(id)),
+    // Album interrompu dont la progression est gardée (id), ou null
+    parked: () => parked && Date.now() < parked.until ? parked.snap.albumId : null,
+    addToQueue, playNext, removeFromQueue, moveInQueue, clearQueue, playId, resume, handoffSnapshot, playTrack,
     queue: () => queue.slice(),
     inQueue: id => queue.includes(id),
     state: () => state,
@@ -2303,6 +2360,7 @@
       fullscreen: () => cmd("fullscreen"),
       star: () => cmd("star"),
       addToQueue: id => { mirror.queue.push(id); cmd("addToQueue", id); },
+      playNext: id => { mirror.queue.unshift(id); cmd("playNext", id); },
       removeFromQueue: (id, index) => { mirror.queue = mirror.queue.filter(x => x !== id); cmd("removeFromQueue", id, index); },
       moveInQueue: (a, b) => cmd("moveInQueue", a, b),
       clearQueue: () => cmd("clearQueue"),

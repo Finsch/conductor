@@ -88,6 +88,8 @@
       muted: !!audio.muted,
       // Minuterie d'arrêt : { mode: "time", left: secondes } | { mode: "album" } | null
       sleep: Playback.sleepState ? Playback.sleepState() : null,
+      // Album interrompu, progression gardée 3 min : « Reprendre » sur sa page
+      parked: Playback.parked ? Playback.parked() : null,
       coverSrc: coverSrc(st)
     };
   }
@@ -338,6 +340,7 @@
       if (value && Store.get(value.id)) Playback.playId(value.id, !!Playback.state());
     }
     else if (name === "queueAlbum") { if (value && Store.get(value.id)) Playback.addToQueue(value.id); }
+    else if (name === "queueNext") { if (value && Store.get(value.id)) Playback.playNext(value.id); }
     else if (name === "albumInfo") { albumInfo(value); return; }
     // Tier et intensité choisis sur la page album de l'iPhone (mêmes règles que la page album du PC)
     else if (name === "albumSet") {

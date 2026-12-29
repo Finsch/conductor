@@ -23,7 +23,7 @@ Vous n'avez donc à caler que les morceaux pour lesquels rien n'a été trouvé.
 | `paroles non synchronisées · …` | le texte existe, pas les temps | **caler les paroles** |
 | `Pas de paroles trouvées` | rien du tout | **coller des paroles** |
 
-> **Vous avez déjà le fichier `.lrc` ?** Rien à caler : bouton **importer .lrc** (partie 3 bis).
+> **Vous avez déjà le fichier `.lrc` ?** Rien à caler : collez son contenu avec **coller** (partie 3 bis).
 
 > Pour que le calage soit **enregistré**, le dossier `datastorage` doit être autorisé (bandeau en bas à
 > gauche du site). Sinon, il ne dure que le temps de la session.
@@ -56,13 +56,15 @@ Les paroles collées sont aussi gardées pour la page de l'album (source « vous
 
 Un `.lrc` contient déjà les temps (`[00:12.40]Karma police`) : pas besoin de caler.
 
-- **importer .lrc** (en bas du panneau des paroles, toujours visible) → choisissez le fichier :
-  les paroles s'affichent tout de suite, synchronisées.
-- Ou ouvrez le `.lrc` dans le Bloc-notes, copiez tout, cliquez **coller** (ou **coller des paroles**) et collez :
-  conductor. reconnaît les temps, le bouton devient **utiliser ces paroles**.
+- Ouvrez le `.lrc` dans le Bloc-notes, copiez tout, cliquez **coller** (ou **coller des paroles**) : la zone
+  montre les paroles déjà là ; `Ctrl + A` puis collez par-dessus. conductor. reconnaît les temps, le bouton
+  devient **utiliser ces paroles**.
 
 Pas de `.lrc` ? Bouton **Lyricsify ↗** : une recherche de l'artiste et du titre sur lyricsify.com s'ouvre dans
-un nouvel onglet ; téléchargez le `.lrc`, puis **importer .lrc**.
+un nouvel onglet ; copiez le contenu du `.lrc`, puis **coller**.
+
+Boutons du panneau des paroles : **modifier** · **recaler** · **coller** · **Lyricsify ↗** · **réessayer**
+(relance la recherche, après une coupure par exemple).
 
 La version importée **remplace** celle d'avant (LRCLIB, calage…), avec la source « fichier .lrc importé ».
 Elle est enregistrée comme un calage. Un décalage ? **modifier** → **tout décaler** (partie 7).

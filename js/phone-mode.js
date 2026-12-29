@@ -73,10 +73,19 @@ const PhoneMode = (function () {
     } else {
       rows.push(el("p", "pm-line is-warn", "Pas de réseau : connectez ce téléphone au partage de connexion de l'iPhone, ou activez Tailscale."));
     }
+    // Interface : téléphone (allure iPhone) ou complète (comme sur le PC)
+    let full = false;
+    try { full = localStorage.getItem("conductor01.phone.fullUi") === "1"; } catch (e) {}
+    const ui = el("button", "btn pm-ui", full ? "Passer à l'interface téléphone" : "Passer à l'interface complète");
+    ui.type = "button";
+    ui.addEventListener("click", () => {
+      try { full ? localStorage.removeItem("conductor01.phone.fullUi") : localStorage.setItem("conductor01.phone.fullUi", "1"); } catch (e) {}
+      location.replace(location.pathname);
+    });
     const go = el("button", "btn pm-go", "Commencer");
     go.type = "button";
     go.addEventListener("click", () => { box.hidden = true; renderPill(); });
-    rows.push(go);
+    rows.push(go, ui);
     rows.push(el("p", "pm-hint", "Un toucher suffit : Chrome ne joue le son qu'après un geste sur la page. Ensuite l'écran peut s'éteindre."));
     body.replaceChildren(...rows);
   }
@@ -130,7 +139,7 @@ const PhoneMode = (function () {
         if (push && push !== adopted) {
           // Ce qu'il y a ici maintenant, et ce que le PC a lu à son passage : la différence a été
           // faite ici depuis (écoute finie, temps d'écoute…) et doit survivre à la reprise
-          const mine = { albums: Store.raw(), notes: Store.notes(), listening: Store.listening(), bacs: Store.bacs() };
+          const mine = { albums: Store.raw(), notes: Store.notes(), listening: Store.listening(), bacs: Store.bacs(), deleted: Store.deleted() };
           const pulled = parse((await (await fetch("/api/sync-pulled", { cache: "no-store" })).json()).text);
           const data = parse(await (await fetch("/datastorage/collection.js?t=" + Date.now(), { cache: "no-store" })).text());
           if (data && Store.adoptData(data)) {

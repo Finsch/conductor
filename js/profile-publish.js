@@ -311,7 +311,7 @@ const ProfilePublish = (function () {
     rows.push(el("h3", "pp-h", "Ce qui est publié"));
     const checks = el("div", "pp-checks");
     checks.append(
-      check("plays", "Écoutes", "nombre, dernière écoute, « dernière écoute » en tête de page"),
+      check("plays", "Spins", "nombre de spins, dernier spin, « dernier spin » en tête de page"),
       check("thoughts", "Thoughts", "vos réflexions sur les albums"),
       check("tiers", "Classement", "S · A · B"),
       check("favTracks", "Morceaux préférés", "★ dans la liste des morceaux"),

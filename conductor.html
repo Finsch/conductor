@@ -54,6 +54,15 @@
     // Page à afficher : celle de l'adresse (#…), sinon la collection.
     // Seules les pages du site sont acceptées.
     (function () {
+      // Sur l'A12 (servi par le relais, /app/…) : l'interface téléphone (la télécommande, ?a12=1),
+      // sauf si « Interface complète » a été choisie
+      let full = false;
+      try { full = localStorage.getItem("conductor01.phone.fullUi") === "1"; } catch (e) {}
+      if (/^https?:$/.test(location.protocol) && /^\/app\//.test(location.pathname) && !full) {
+        document.documentElement.classList.add("a12-ui");
+        document.getElementById("page").src = "/?a12=1";
+        return;
+      }
       const want = decodeURIComponent(location.hash.slice(1));
       const ok = /^(index\.html|pages\/(album|nextup|insights|bacs|library|artist|complete|journal|manuals|manual|about|wrapped)\.html)(\?[^#]*)?(#.*)?$/.test(want);
       document.getElementById("page").src = ok ? want : "index.html";

@@ -26,6 +26,7 @@ const coverActions = (function () {
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
     pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor"/></svg>'
   };
+  const NEXT_ICONS = { add: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5l6 4-6 4z" fill="currentColor"/><path d="M12.5 8.5h8M3.5 16.5h17M3.5 20.5h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>', done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5l6 4-6 4z" fill="currentColor"/><path d="M12.5 8.5h8M3.5 16.5h8M3.5 20.5h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.5 17.5l2.8 2.8 5.2-5.6" fill="none" stroke="#3ecf6e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
   const DONE_FOR = 2000;   // ms : durée de la coche après un ajout
 
   const hasPlayer = () => !!window.Playback;
@@ -49,6 +50,20 @@ const coverActions = (function () {
     }
     // ▶ / ⏸ : seulement quand un album est chargé dans le lecteur
     const current = isCurrent(id);
+    // « lire ensuite » : seulement quand un autre album est en lecture
+    const n = box.querySelector(".cover-next");
+    if (n) {
+      const nDone = Number(n.dataset.doneUntil || 0) > Date.now();
+      n.hidden = idle() || (current && !nDone);
+      const nMode = nDone ? "done" : "add";
+      if (n.dataset.mode !== nMode) {
+        n.dataset.mode = nMode;
+        n.innerHTML = NEXT_ICONS[nMode];
+        n.classList.toggle("is-on", nDone);
+        n.title = nDone ? "Juste après l'album en cours" : "Lire ensuite (juste après l'album en cours)";
+        n.setAttribute("aria-label", n.title);
+      }
+    }
     p.hidden = idle();
     const pMode = current && isPlaying() ? "pause" : "play";
     if (p.dataset.mode !== pMode || p.dataset.current !== String(current)) {
@@ -70,7 +85,9 @@ const coverActions = (function () {
     p.type = "button";
     const q = el("button", "cover-queue");
     q.type = "button";
-    box.append(p, q);
+    const n = el("button", "cover-next");
+    n.type = "button";
+    box.append(p, n, q);
     const stop = e => { e.preventDefault(); e.stopPropagation(); };
 
     p.addEventListener("click", e => {
@@ -78,6 +95,14 @@ const coverActions = (function () {
       if (!hasPlayer()) return;
       if (isCurrent(album.id)) Playback.toggle();
       else Playback.playId(album.id, true);   // remplace l'album en cours, file gardée
+    });
+    n.addEventListener("click", e => {
+      stop(e);
+      if (!hasPlayer() || idle()) return;
+      Playback.playNext(album.id);
+      n.dataset.doneUntil = String(Date.now() + DONE_FOR);
+      paintActions(box);
+      setTimeout(() => paintActions(box), DONE_FOR + 50);
     });
     q.addEventListener("click", e => {
       stop(e);

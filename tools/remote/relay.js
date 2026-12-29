@@ -439,7 +439,8 @@ function onMessage(peer, msg) {
     if (msg.type === "pair") {
       const f = fails.get(ip) || { n: 0, until: 0 };
       if (Date.now() < f.until) { peer.send({ type: "pair-error", reason: "Trop d'essais : attendez 30 secondes." }); return; }
-      const ok = msg.key ? String(msg.key) === KEY : String(msg.pin || "") === PIN;
+      // msg.local : l'écran de conductor. sur ce même appareil (A12) : sans code, depuis 127.0.0.1 seulement
+      const ok = msg.local ? (ip === "127.0.0.1" || ip === "::1") : msg.key ? String(msg.key) === KEY : String(msg.pin || "") === PIN;
       if (!ok) {
         f.n += 1;
         if (f.n >= 5) { f.n = 0; f.until = Date.now() + 30000; }
@@ -481,7 +482,7 @@ function onMessage(peer, msg) {
   const allowed = ["toggle", "next", "prev", "star", "sleep", "volume", "volumeStep", "mute", "seek",
     "queuePlay", "queueRemove", "queueMove", "queueClear", "thoughtAdd", "thoughtDelete", "thoughtEdit",
     "search", "playAlbum", "queueAlbum", "bacAdd", "bacRemove", "bacMove", "albumInfo", "covers", "albumFav",
-    "playTrack", "resumeTake", "resumeDismiss", "albumSet", "trackFav"];
+    "playTrack", "resumeTake", "resumeDismiss", "albumSet", "trackFav", "queueNext"];
   if (!allowed.includes(name)) return;
   const cmd = { type: "cmd", name, value: msg.value };
   if (host) host.send(cmd);

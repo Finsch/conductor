@@ -126,12 +126,12 @@ const Restore = (function () {
     if (lost.filed) ul.append(el("li", null, plural(lost.filed, "album") + " rangé" + (lost.filed > 1 ? "s" : "") + " dans " + [...lost.filedIn].join(", ")));
     if (lost.stars) ul.append(el("li", null, lost.stars + " ★ (" + [...lost.starsIn].slice(0, 6).join(", ") + ")"));
     if (lost.thoughts) ul.append(el("li", null, plural(lost.thoughts, "thought")));
-    if (lost.plays) ul.append(el("li", null, plural(lost.plays, "écoute")));
+    if (lost.plays) ul.append(el("li", null, plural(lost.plays, "spin")));
     if (lost.albums.length) ul.append(el("li", null, plural(lost.albums.length, "album") + " : " + lost.albums.slice(0, 6).join(", ") + (lost.albums.length > 6 ? "…" : "")));
     if (!lost.any) ul.append(el("li", null, "Rien : tout ce qui est dans cette copie existe encore aujourd'hui."));
     box.append(ul);
     const s = [];
-    if (since.plays) s.push(plural(since.plays, "écoute"));
+    if (since.plays) s.push(plural(since.plays, "spin"));
     if (since.albums) s.push(plural(since.albums, "album"));
     if (since.bacs) s.push(plural(since.bacs, "bac"));
     if (since.filed) s.push(plural(since.filed, "album") + " rangé" + (since.filed > 1 ? "s" : ""));
@@ -157,7 +157,7 @@ const Restore = (function () {
     const d = new Date(), p2 = n => String(n).padStart(2, "0");
     const name = "collection-avant-restauration-" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + ".js";
     const content = "// conductor. — votre collection. Fichier écrit par le site : ne pas modifier à la main.\n" +
-      "window.CONDUCTOR_DATA = " + JSON.stringify({ version: 1, savedAt: Store.savedAt(), albums: Store.raw(), notes: Store.notes(), bacs: Store.bacs(), listening: Store.listening() }, null, 1) + ";\n";
+      "window.CONDUCTOR_DATA = " + JSON.stringify({ version: 1, savedAt: Store.savedAt(), albums: Store.raw(), notes: Store.notes(), bacs: Store.bacs(), listening: Store.listening(), deleted: Store.deleted() }, null, 1) + ";\n";
     const fh = await dir.getFileHandle(name, { create: true });
     const w = await fh.createWritable(); await w.write(content); await w.close();
     return true;
@@ -168,7 +168,7 @@ const Restore = (function () {
     let msg;
     if (how === "add") {
       const st = Store.mergePhone(null, data, { addOnly: true, restore: true });
-      msg = "Récupéré : " + [st.albums && plural(st.albums, "album"), st.plays && plural(st.plays, "écoute"), st.bacs && "bacs", st.changed && "★, thoughts…"].filter(Boolean).join(", ") + ".";
+      msg = "Récupéré : " + [st.albums && plural(st.albums, "album"), st.plays && plural(st.plays, "spin"), st.bacs && "bacs", st.changed && "★, thoughts…"].filter(Boolean).join(", ") + ".";
       ["albums:changed", "bacs:changed"].forEach(t => document.dispatchEvent(new CustomEvent(t)));
     } else {
       const copy = Object.assign({}, data, { savedAt: new Date().toISOString() });

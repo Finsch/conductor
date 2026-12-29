@@ -15,6 +15,23 @@
   } catch (e) {}
 
   if (!album) {
+    // Album supprimé de la collection : on le dit, avec « Remettre dans la collection »
+    const dead = id && Store.getDeleted ? Store.getDeleted(id) : null;
+    if (dead) {
+      const box = $("not-found");
+      const d = new Date(dead.deletedAt || Date.now());
+      const n = (dead.plays || []).length;
+      box.textContent = "« " + dead.title + " » de " + dead.artist + " a été supprimé de la collection le " +
+        d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) + (n ? " (ses " + n + " spin" + (n > 1 ? "s" : "") + " restent dans le journal et les stats)" : "") + ". ";
+      const back = document.createElement("button");
+      back.type = "button"; back.className = "btn"; back.textContent = "Remettre dans la collection";
+      back.addEventListener("click", () => { Store.restore(id); location.reload(); });
+      const list = document.createElement("a");
+      list.href = "insights.html#supprimes"; list.className = "text-link"; list.textContent = "Albums supprimés";
+      box.append(back, " ", list);
+      box.hidden = false;
+      return;
+    }
     $("not-found").hidden = false;
     return;
   }
@@ -200,7 +217,37 @@
     paintRecBtn(b);
     return b;
   }
-  document.addEventListener("playback:change", () => document.querySelectorAll(".rec-queue").forEach(paintRecBtn));
+  document.addEventListener("playback:change", () => document.querySelectorAll(".rec-queue:not(.rec-next)").forEach(paintRecBtn));
+
+  // « lire ensuite » à côté d'une recommandation : juste après l'album en cours
+  const NEXT_ICONS = { add: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5l6 4-6 4z" fill="currentColor"/><path d="M12.5 8.5h8M3.5 16.5h17M3.5 20.5h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>', done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5l6 4-6 4z" fill="currentColor"/><path d="M12.5 8.5h8M3.5 16.5h8M3.5 20.5h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.5 17.5l2.8 2.8 5.2-5.6" fill="none" stroke="#3ecf6e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
+  function paintNextBtn(b) {
+    const done = Number(b.dataset.doneUntil || 0) > Date.now();
+    const cur = Playback.state();
+    b.hidden = !cur || (Playback.isAlbum && Playback.isAlbum(b.dataset.id) && !done);
+    const mode = done ? "done" : "add";
+    if (b.dataset.mode === mode) return;
+    b.dataset.mode = mode;
+    b.innerHTML = NEXT_ICONS[mode];
+    b.classList.toggle("is-done", done);
+    b.title = done ? "Juste après l'album en cours" : "Lire ensuite (juste après l'album en cours)";
+    b.setAttribute("aria-label", b.title);
+  }
+  function recNextBtn(rec) {
+    const b = el("button", "rec-queue rec-next");
+    b.type = "button";
+    b.dataset.id = rec.id;
+    b.addEventListener("click", () => {
+      if (!Playback.state()) return;
+      Playback.playNext(rec.id);
+      b.dataset.doneUntil = String(Date.now() + 2000);
+      paintNextBtn(b);
+      setTimeout(() => paintNextBtn(b), 2050);
+    });
+    paintNextBtn(b);
+    return b;
+  }
+  document.addEventListener("playback:change", () => document.querySelectorAll(".rec-next").forEach(paintNextBtn));
 
   // Actualiser : un nouveau tirage parmi les albums proches
   $("recs-refresh").addEventListener("click", () => {
@@ -226,7 +273,7 @@
       a.href = "album.html?id=" + encodeURIComponent(r.album.id);
       a.append(el("span", "rec-title", shorten(r.album.title, REC_TITLE_MAX)), document.createTextNode(" - " + r.album.artist));
       a.title = r.album.title + " — " + r.album.artist + "\n" + r.why.join(" · ");
-      li.append(a, recQueueBtn(r.album));
+      li.append(a, recNextBtn(r.album), recQueueBtn(r.album));
       return li;
     }));
   }
@@ -647,8 +694,16 @@
 
   // + file d'attente : l'album passera après ceux déjà prévus (autant de fois
   // qu'on veut) ; « ✓ ajouté » s'affiche quelques secondes pour confirmer.
-  let queueDoneUntil = 0;
+  let queueDoneUntil = 0, nextDoneUntil = 0;
   function renderQueueButton() {
+    const n = $("queue-next");
+    if (n) {
+      const doneN = nextDoneUntil > Date.now();
+      n.hidden = !Playback.state() || Playback.state().albumId === album.id;
+      n.textContent = doneN ? "✓ juste après l'album en cours" : "↳ lire ensuite";
+      n.classList.toggle("is-done", doneN);
+      n.title = "Écouter cet album juste après l'album en cours (en tête de la file)";
+    }
     const b = $("queue-add");
     if (!b) return;
     const done = queueDoneUntil > Date.now();
@@ -658,6 +713,12 @@
     b.title = "Écouter cet album après ceux déjà prévus";
   }
 
+  $("queue-next").addEventListener("click", () => {
+    Playback.playNext(album.id);
+    nextDoneUntil = Date.now() + 2000;
+    renderQueueButton();
+    setTimeout(renderQueueButton, 2050);
+  });
   $("queue-add").addEventListener("click", () => {
     Playback.addToQueue(album.id);
     queueDoneUntil = Date.now() + 2000;
@@ -738,10 +799,10 @@
     const plays = album.plays || [];
     const last = plays.length ? plays[plays.length - 1] : null;
     const parts = [plays.length
-      ? plural(plays.length, "écoute") + " · dernière le " + formatWhen(last.at)
+      ? plural(plays.length, "spin") + " · dernier le " + formatWhen(last.at)
       : "Pas encore écouté ici"];
     $("a-plays").textContent = parts.join(" · ");
-    $("a-plays").title = "Une écoute = " + Math.round(ALBUM_SHARE * 100) + " % de la durée réellement écoutée et " +
+    $("a-plays").title = "Un spin = " + Math.round(ALBUM_SHARE * 100) + " % de la durée réellement écoutée et " +
       Math.round(ALBUM_SHARE * 100) + " % des morceaux (chacun au moins à moitié), avec le lecteur. " +
       "La progression continue d'une session à l'autre tant que l'album reste dans le lecteur (pas d'autre album lancé, lecteur pas fermé). " +
       "Lecteur fermé avant la fin : l'album compte dès 60 % à l'ouverture suivante.";

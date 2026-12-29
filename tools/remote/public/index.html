@@ -486,6 +486,14 @@
     .app { padding-top: calc(max(14px, env(safe-area-inset-top)) + 30px); }
   }
 
+  /* iPad : les pages album (et genre) de l'iPhone, par-dessus la télécommande, colonne centrée */
+  html.ipp { --dock-h: 0px; --ip-drop: 0px; --ip-safe: env(safe-area-inset-bottom); }
+  html.ipp #ip-sub { display: block; position: fixed; inset: 0; z-index: 25; background: var(--bg); visibility: hidden; }
+  html.ipp #ip-sub.is-on { visibility: visible; animation: ip-tab-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  html.ipp #ip-sub-page { padding-left: max(0px, calc((100% - 760px) / 2)); padding-right: max(0px, calc((100% - 760px) / 2)); }
+  html.ipp #ip-bac-sheet, html.ipp #ip-th-sheet, html.ipp #ip-more-sheet { z-index: 30; }
+  html.ipp .ip-acover { width: min(56vw, 400px); }
+  html.ipp .ip-tracks li, html.ipp .q-row { cursor: pointer; }
   .bc-copy { width: 38px; padding: 0; display: grid; place-items: center; }
   .bc-copy svg { width: 19px; height: 19px; }
 
@@ -647,9 +655,29 @@
   .ip-facts { margin: 6px 20px 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
   .ip-facts p { margin: 0; }
   .ip-links a { color: var(--text); text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.3); text-underline-offset: 3px; }
+  .ip-h2-row { justify-content: space-between; }
+  .ip-regen { width: 32px; height: 32px; margin: -8px -6px -8px 0; font-size: 18px; letter-spacing: 0; color: var(--muted); border-radius: 50%; }
+  .ip-regen:active { background: rgba(255, 255, 255, 0.08); }
   .ip-int { padding: 1px 7px; margin-left: 2px; border-radius: 6px; font-weight: 700; color: var(--text); background: rgba(255, 255, 255, 0.1); }
   .ip-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 20px 0; }
   .ip-chip { padding: 5px 10px; font-size: 13px; color: var(--text); border: 1px solid var(--line); border-radius: 999px; }
+
+  /* A12 (conductor. sur le téléphone) : pas de barre d'onglets, collection en pochettes */
+  html.a12 { --dock-h: 81px; }
+  html.a12 .ip-tabs { display: none; }
+  html.a12 .ip-mini { margin-bottom: 8px; }
+  html.a12 .a12-switch { display: flex; align-items: baseline; gap: 16px; }
+  .a12-sw { padding: 0; font: inherit; font-size: 30px; font-weight: 800; letter-spacing: -0.01em; color: #5c5c5c; background: none; border: 0; transition: color 0.2s; }
+  .a12-sw.is-on { color: var(--text); }
+  .a12-more { flex: none; }
+  .q-list.a12-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px 14px; padding: 4px 20px 0; }
+  .a12-card { min-width: 0; cursor: pointer; }
+  .a12-cover { position: relative; display: block; aspect-ratio: 1; border-radius: 6px; background: rgba(255, 255, 255, 0.06) center / cover no-repeat; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
+  .a12-play { position: absolute; right: 7px; bottom: 7px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; color: var(--text); background: rgba(20, 20, 20, 0.72); border: 0; border-radius: 50%; }
+  .a12-play svg { width: 16px; height: 16px; margin-left: 2px; }
+  .a12-card:active .a12-cover { opacity: 0.85; }
+  .a12-title { margin: 8px 0 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a12-artist { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* Dock : mini-lecteur + onglets (descendu au plus près du bas) */
   html.ip .ip-dock {
@@ -1011,7 +1039,11 @@
   // iPad : Safari s'y présente comme un Mac (« Macintosh »), reconnaissable à son écran tactile
   const IS_IPAD = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   // iPhone (petit écran tactile, ou ?ip=1) : navigation façon appli (voir « iPhone : navigation » plus bas)
-  const IP_ON = /[?&]ip=1\b/.test(location.search) ||
+  // A12 : conductor. sur le téléphone lui-même (dans l'enveloppe, ?a12=1) : même allure que l'iPhone,
+  // seulement Collection (en pochettes) et Bacs, sans barre d'onglets ; appairé sans code (127.0.0.1)
+  const A12_ON = /[?&]a12=1\b/.test(location.search);
+  if (A12_ON) document.documentElement.classList.add("a12");
+  const IP_ON = A12_ON || /[?&]ip=1\b/.test(location.search) ||
     (!IS_IPAD && Math.min(screen.width, screen.height) < 600 && matchMedia("(pointer: coarse)").matches);
   const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3"/></svg>';
   const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -1172,6 +1204,7 @@
     sock.onclose = () => { if (ws === sock) drop(); };
     if (token) sock.send(JSON.stringify({ type: "hello", token }));
     else if (QR_KEY) sock.send(JSON.stringify({ type: "pair", key: QR_KEY, device }));
+    else if (A12_ON) sock.send(JSON.stringify({ type: "pair", local: true, device: "A12 (cet écran)" }));
     else showPair();
   }
 
@@ -1242,7 +1275,8 @@
     if (m.type === "need-pin") {
       token = "";
       try { localStorage.removeItem(TOKEN_KEY); } catch (err) {}
-      if (QR_KEY && !triedKey) { triedKey = true; ws.send(JSON.stringify({ type: "pair", key: QR_KEY, device })); }
+      if (A12_ON && !triedKey) { triedKey = true; ws.send(JSON.stringify({ type: "pair", local: true, device: "A12 (cet écran)" })); }
+      else if (QR_KEY && !triedKey) { triedKey = true; ws.send(JSON.stringify({ type: "pair", key: QR_KEY, device })); }
       else showPair();
     }
     else if (m.type === "paired") { token = m.token; try { localStorage.setItem(TOKEN_KEY, token); } catch (err) {} welcomed(m); showRemote(); vibrate(20); }
@@ -1254,6 +1288,7 @@
       receivedAt = performance.now();
       if (m.state && m.state.playing) m.state.time = (m.state.time || 0) + latency();   // compensation du trajet réseau
       sleepFrom(m.state && m.state.sleep);
+      awakeCheck();
       render();
       IP.render();
     }
@@ -1354,7 +1389,7 @@
   function installHint() {
     let seen = false;
     try { seen = localStorage.getItem("conductor-remote-install-hint") === "1"; } catch (e) {}
-    if (standalone || seen) return;
+    if (A12_ON || standalone || seen) return;
     const ios = /iPhone/.test(navigator.userAgent) || IS_IPAD;
     $("install-text").innerHTML = ios
       ? "Pour l'ouvrir comme une appli : <b>Partager</b> puis <b>Sur l'écran d'accueil</b>."
@@ -1591,6 +1626,7 @@
     renderLyrics();
     renderVols();
     relayout();
+    if (on) { idleOff = false; if (idleSince) idleSince = Date.now(); }   // paroles rouvertes : 5 min de plus
     keepAwake(on);
   }
 
@@ -1671,6 +1707,22 @@
       document.body.appendChild(nsVideo);
     }
   }
+  // Rien ne joue (pause, album fini, minuterie, PC déconnecté) depuis 5 min : on lâche l'écran (vidéo
+  // arrêtée, verrou rendu) pour que l'iPhone / l'iPad se mette en veille tout seul. La lecture
+  // reprend : l'écran est de nouveau gardé allumé (au besoin au prochain toucher).
+  const IDLE_MS = 5 * 60 * 1000;
+  let idleSince = 0, idleOff = false;
+  function awakeCheck() {
+    const s = msg && msg.state;
+    if (msg && msg.host && s && s.playing) {
+      idleSince = 0;
+      if (idleOff) { idleOff = false; if (lyOn) keepAwake(true); }
+      return;
+    }
+    if (!idleSince) idleSince = Date.now();
+    if (!idleOff && lyOn && Date.now() - idleSince >= IDLE_MS) { idleOff = true; keepAwake(false); }
+  }
+  setInterval(awakeCheck, 15000);
   // Retour sur la page (écran rallumé, autre appli) : le verrou est perdu, on le reprend
   document.addEventListener("visibilitychange", () => { if (awakeWanted && document.visibilityState === "visible") keepAwake(true); });
   // Une vidéo avec du son ne démarre qu'après un toucher. Ouvrir les paroles (bouton micro) en est un ;
@@ -1801,7 +1853,7 @@
     text.append(t, a);
     li.append(cover, text);
     // iPhone : la pochette ou le nom de l'album ouvre sa page
-    if (IP_ON && item.id) [cover, text].forEach(x => x.addEventListener("click", () => { vibrate(6); openSheet(false); IP.showAlbum(item.id); }));
+    if (IP.on && item.id) [cover, text].forEach(x => x.addEventListener("click", () => { vibrate(6); openSheet(false); IP.showAlbum(item.id); }));
     if (now) return li;
     const play = document.createElement("button");
     play.className = "q-act"; play.innerHTML = ICON_Q_PLAY; play.setAttribute("aria-label", "Lancer maintenant");
@@ -2123,8 +2175,25 @@
       add.style.color = "var(--ok)";
     });
     li.append(text, play, add);
-    // iPhone : toucher la ligne ouvre la page de l'album
+    // iPhone, iPad : toucher la ligne ouvre la page de l'album
     li.addEventListener("click", e => { if (IP.on && !e.target.closest("button, .q-grip")) IP.openAlbum(a.id); });
+    return li;
+  }
+  // A12 : la collection en pochettes (▶ sur la pochette, toucher : page de l'album)
+  function albumCard(a) {
+    const li = clEl("li", "a12-card");
+    const c = clEl("span", "a12-cover ip-gc");
+    c.dataset.id = a.id;
+    const p = IP.coverOf(a.id);
+    if (p) c.style.backgroundImage = "url(\"" + coverUrl2(p) + "\")";
+    const play = clEl("button", "a12-play");
+    play.type = "button";
+    play.innerHTML = ICON_Q_PLAY; play.setAttribute("aria-label", "Lancer " + a.title);
+    play.addEventListener("click", e => { e.stopPropagation(); vibrate(15); send("playAlbum", { id: a.id }); });
+    c.append(play);
+    const extra = clExtra(a);
+    li.append(c, clEl("p", "a12-title", a.title), clEl("p", "a12-artist", a.artist + (extra ? " · " + extra : "")));
+    li.addEventListener("click", e => { if (!e.target.closest("button")) IP.openAlbum(a.id); });
     return li;
   }
   // Album d'un bac : ▶ ≡+, × retirer du bac, ⠿ glisser pour réordonner
@@ -2279,7 +2348,10 @@
     const list = base.filter(a => match(a)).sort(Core.sortById(cl.sort));
     $("cl-count").textContent = !list.length && q ? "Aucun album ne correspond à « " + cl.q.trim() + " »."
       : list.length + " album" + (list.length > 1 ? "s" : "") + (nf || q ? " sur " + all.length : "");
-    $("cl-list").replaceChildren(...list.slice(0, cl.shown).map(albumRow));
+    const shownList = list.slice(0, cl.shown);
+    $("cl-list").classList.toggle("a12-grid", A12_ON);
+    $("cl-list").replaceChildren(...shownList.map(A12_ON ? albumCard : albumRow));
+    if (A12_ON) IP.askCovers(shownList.map(a => a.id));
     $("cl-more").hidden = list.length <= cl.shown;
     $("cl-more").textContent = "Afficher plus (" + (list.length - cl.shown) + ")";
   }
@@ -2527,8 +2599,9 @@
   // mini-lecteur, ⌄ (ou glisser vers le bas) pour le redescendre. iPad et ordinateur : rien ne change.
   const IP = (function () {
     const none = () => {};
-    if (!IP_ON) return { on: false, render: none, refresh: none, onAlbum: none, onCovers: none, onResume: none, openAlbum: none, showAlbum: none, placeFilters: none, bacBack: none };
-    document.documentElement.classList.add("ip");
+    if (!IP_ON && !IS_IPAD) return { on: false, render: none, refresh: none, onAlbum: none, onCovers: none, onResume: none, openAlbum: none, showAlbum: none, placeFilters: none, bacBack: none, coverOf: none, askCovers: none };
+    // iPad (html.ipp) : seulement les pages album (et genre), par-dessus la télécommande de toujours
+    document.documentElement.classList.add(IP_ON ? "ip" : "ipp");
 
     const E = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const svg = (d, extra) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"' + (extra || "") + ">" + d + "</svg>";
@@ -2559,6 +2632,7 @@
     let chef = null;                // sélection du chef : [{ id, why }]
     let chefKey = "";               // session + album en cours : nouvelle sélection quand il change
     const infos = new Map();        // fiches complètes reçues (page album)
+    const likeSeed = new Map();     // « Vous aimerez peut-être » : n° de tirage par album (↻)
     const covers = new Map();       // id → chemin /cover?a=…
     const asked = new Set();
     const items = () => collection || [];
@@ -2665,14 +2739,15 @@
         if (t === "bacs" && again && bc.open) { closeBac(); return; }
         if (bc.open && t !== "bacs") bc.open = null;
         bc.tab = t === "bacs" ? "bacs" : "albums";
-        $("ip-cl-title").textContent = t === "bacs" ? "Bacs" : "Collection";
+        if (A12_ON) document.querySelectorAll(".a12-sw").forEach(b => b.classList.toggle("is-on", b.dataset.tab === t));
+        else $("ip-cl-title").textContent = t === "bacs" ? "Bacs" : "Collection";
         openCollection(true);
         if (again) { $("cl-body").scrollTop = 0; $("bc-body").scrollTop = 0; }
       } else {
         $("cl-sheet").classList.remove("is-open");
         $("cl-sheet").setAttribute("aria-hidden", "true");
-        if (t === "home") { renderHome(); if (again) $("ip-home").scrollTop = 0; }
-        if (t === "search") renderSearch();
+        if (IP_ON && t === "home") { renderHome(); if (again) $("ip-home").scrollTop = 0; }
+        if (IP_ON && t === "search") renderSearch();
       }
     }
     document.querySelectorAll(".ip-tab").forEach(b => b.addEventListener("click", () => { vibrate(6); setPlayer(false); setTab(b.dataset.tab); }));
@@ -2908,7 +2983,7 @@
         const most = all.filter(a => a.playCount).sort((x, y) => y.playCount - x.playCount || y.lastPlay.localeCompare(x.lastPlay)).slice(0, 5);
         if (most.length) {
           const s3 = sec();
-          s3.append(h2("Les plus écoutés", { go: () => goCollection({ sort: "plays-desc" }) }), list(most, a => plural(a.playCount, "écoute")));
+          s3.append(h2("Les plus écoutés", { go: () => goCollection({ sort: "plays-desc" }) }), list(most, a => plural(a.playCount, "spin")));
           parts.push(s3);
         }
         const bl = (bacs || []).slice().sort((x, y) => String(y.updatedAt || "").localeCompare(String(x.updatedAt || ""))).slice(0, 4);
@@ -3074,13 +3149,13 @@
       const out = [backBtn(), head, E("p", "ip-facts", plural(albums.length, "album"))];
       if (top.length) {
         out.push(h2("Les plus écoutés", { clip: "genre-top", redraw: renderSub }));
-        if (isOpen("genre-top")) out.push(list(top, a => plural(a.playCount, "écoute")), E("hr", "ip-hr"));
+        if (isOpen("genre-top")) out.push(list(top, a => plural(a.playCount, "spin")), E("hr", "ip-hr"));
       }
       out.push(E("h2", "ip-h2", "Tous les albums"), list(rest));
       return out;
     }
     // Ce qui change l'affichage d'une page album : l'album et le morceau en cours, lecture / pause
-    const playSig = () => { const s = st(); return s ? s.albumId + "|" + s.index + "|" + (s.playing ? 1 : 0) + "|" + s.track : ""; };
+    const playSig = () => { const s = st(); return s ? s.albumId + "|" + s.index + "|" + (s.playing ? 1 : 0) + "|" + s.track + "|" + (s.parked || "") : ""; };
     function nowIndex(a) {
       const s = st();
       if (!s || s.albumId !== a.id || !a.tracks) return -1;
@@ -3137,7 +3212,7 @@
       bar.append(cb);
       const pb = E("button", "ip-ibtn ip-bigplay");
       pb.innerHTML = isCur && s.playing ? ICON.pause : ICON.play;
-      pb.append(E("span", null, isCur ? (s.playing ? "Pause" : "Reprendre") : "Lecture"));
+      pb.append(E("span", null, isCur ? (s.playing ? "Pause" : "Reprendre") : s && s.parked === id ? "Reprendre" : "Lecture"));
       pb.addEventListener("click", () => {
         vibrate(15);
         if (isCur) { send("toggle"); s.time = position(); receivedAt = performance.now(); s.playing = !s.playing; render(); }
@@ -3182,7 +3257,7 @@
         facts.append(p);
       }
       const pc = a.playCount || 0;
-      facts.append(E("p", null, pc ? plural(pc, "écoute") + (a.lastPlay ? " · dernière " + whenAt(a.lastStart || a.lastPlay) : "") : "Pas encore écouté"));
+      facts.append(E("p", null, pc ? plural(pc, "spin") + (a.lastPlay ? " · dernier " + whenAt(a.lastStart || a.lastPlay) : "") : "Pas encore écouté"));
       if (a.addedAt) { const w = whenAt(a.addedAt); facts.append(E("p", null, "Ajouté " + (/^(auj|hier)/.test(w) ? w : "le " + w))); }
       if (a.label) facts.append(E("p", null, "Label : " + a.label));
       // Liens : Google, Genius (recherche « artiste album »)
@@ -3228,13 +3303,27 @@
         }
         out.push(is);
       }
-      // Vous aimerez peut-être : même famille, styles en commun, même artiste, intensité proche
+      // Vous aimerez peut-être : même famille, styles en commun, intensité proche ; jamais l'artiste de
+      // l'album, au plus 2 albums par artiste. ↻ : une autre sélection (un peu de hasard, parmi les proches)
       const sty = new Set(a.styles || []);
-      const like = items().filter(x => x.id !== id).map(x => ({ x,
-        s: (x.familyName && x.familyName === a.familyName ? 3 : 0) + (x.styles || []).filter(y => sty.has(y)).length * 2 + (x.artist === a.artist ? 2 : 0)
+      const seedN = likeSeed.get(id) || 0;
+      const rnd = rng(hashOf(id + ":" + seedN) || 1);
+      const per = new Map();
+      const like = items().filter(x => x.id !== id && norm(x.artist) !== norm(a.artist)).map(x => ({ x,
+        s: (x.familyName && x.familyName === a.familyName ? 3 : 0) + (x.styles || []).filter(y => sty.has(y)).length * 2
           + (a.aggressivity && x.aggressivity && Math.abs(a.aggressivity - x.aggressivity) <= 1 ? 1 : 0) }))
-        .filter(o => o.s >= 4).sort((p, q) => q.s - p.s || (q.x.playCount || 0) - (p.x.playCount || 0)).slice(0, 6).map(o => o.x);
-      if (like.length) out.push(E("hr", "ip-hr"), E("h2", "ip-h2", "Vous aimerez peut-être"), list(like, null, { queue: true, compact: true }));
+        .filter(o => o.s >= 4).map(o => ({ x: o.x, s: o.s + (seedN ? rnd() * 5 : 0) }))
+        .sort((p, q) => q.s - p.s || (q.x.playCount || 0) - (p.x.playCount || 0))
+        .filter(o => { const k = norm(o.x.artist), n = per.get(k) || 0; if (n >= 2) return false; per.set(k, n + 1); return true; })
+        .slice(0, 6).map(o => o.x);
+      if (like.length) {
+        const h = E("h2", "ip-h2 ip-h2-row", "Vous aimerez peut-être");
+        const again = E("button", "ip-regen", "↻");
+        again.setAttribute("aria-label", "Autres suggestions");
+        again.addEventListener("click", () => { vibrate(8); likeSeed.set(id, seedN + 1); renderSub(); });
+        h.append(again);
+        out.push(E("hr", "ip-hr"), h, list(like, null, { queue: true, compact: true }));
+      }
       return out;
     }
     function setAlbum(id, patch) {
@@ -3273,7 +3362,14 @@
       $("ip-more-title").textContent = a.title || "album";
       const nt = (a.thoughts || []).length;
       const n = (bacs || []).filter(b => b.albums.includes(id)).length;
+      const cur = st();
+      const next = cur && cur.albumId !== id ? [sheetItem(ICON.queue, "Lire ensuite", li => {
+        vibrate(12); send("queueNext", { id });
+        li.querySelector(".grow").textContent = "Juste après l'album en cours ✓";
+        setTimeout(() => sheetOn("ip-more-sheet", false), 700);
+      }, "en tête de la file")] : [];
       $("ip-more-list").replaceChildren(
+        ...next,
         sheetItem(ICON.thought, "Thoughts", () => { sheetOn("ip-more-sheet", false); openThoughts2(id); }, nt ? String(nt) : ""),
         sheetItem(ICON.bac, "Ranger dans un bac", () => { sheetOn("ip-more-sheet", false); openBacSheet(id); }, n ? "dans " + plural(n, "bac") : ""),
         sheetItem(ICON.copy, "Copier", li => {
@@ -3411,8 +3507,34 @@
     title.id = "ip-cl-title";
     title.style.flex = "1"; title.style.margin = "0";
     document.querySelector("#cl-sheet .sheet-head").prepend(title);
+    // A12 : pas d'onglets en bas ; « Collection · Bacs » en titre, ⋯ pour le reste
+    if (A12_ON) {
+      title.textContent = "";
+      title.classList.add("a12-switch");
+      [["collection", "Collection"], ["bacs", "Bacs"]].forEach(([t, l]) => {
+        const b = E("button", "a12-sw", l);
+        b.type = "button"; b.dataset.tab = t;
+        b.addEventListener("click", () => { vibrate(6); setTab(t); });
+        title.append(b);
+      });
+      const more = E("button", "icon-btn a12-more");
+      more.innerHTML = ICON.more; more.setAttribute("aria-label", "Plus");
+      more.addEventListener("click", () => {
+        vibrate(6);
+        $("ip-set-list").replaceChildren(
+          sheetItem(ICON.gear, "Ce téléphone (télécommande, Navidrome)", () => {
+            sheetOn("ip-set-sheet", false);
+            try { parent.PhoneMode && parent.PhoneMode.open(); } catch (e) {}
+          }),
+          sheetItem(ICON.list, "Interface complète (comme sur le PC)", () => {
+            try { localStorage.setItem("conductor01.phone.fullUi", "1"); parent.location.replace(parent.location.pathname); } catch (e) {}
+          }));
+        sheetOn("ip-set-sheet", true);
+      });
+      title.after(more);
+    }
     const panel = document.querySelector("#cl-sheet .sheet-panel");
-    panel.append($("cl-filters"));
+    if (IP_ON) panel.append($("cl-filters"));
     function placeFilters() {
       const bar = $("cl-bar");
       panel.style.setProperty("--ip-ftop", (bar.offsetTop + bar.offsetHeight) + "px");
@@ -3450,7 +3572,7 @@
       });
     }
     edgeBack($("ip-sub"), () => stack.length > 0, back);
-    edgeBack(document.querySelector("#cl-sheet .sheet-panel"), () => !!bc.open && !stack.length, () => { closeBac(); bacBack(); });
+    if (IP_ON) edgeBack(document.querySelector("#cl-sheet .sheet-panel"), () => !!bc.open && !stack.length, () => { closeBac(); bacBack(); });
 
     // Mini-lecteur : glisser à gauche → morceau suivant, à droite → précédent
     (function () {
@@ -3496,10 +3618,10 @@
       (l || []).forEach(x => { if (x && x.id && x.cover) covers.set(x.id, x.cover); });
       document.querySelectorAll(".ip-gc[data-id]").forEach(c => { const p = covers.get(c.dataset.id); if (p && !c.style.backgroundImage) c.style.backgroundImage = "url(\"" + coverUrl2(p) + "\")"; });
     }
-    function onResume(r) { resume = r && r.albumId ? r : null; if (tab === "home" && !stack.length) renderHome(); }
+    function onResume(r) { resume = r && r.albumId ? r : null; if (IP_ON && tab === "home" && !stack.length) renderHome(); }
     function refresh() {
-      if (tab === "home") renderHome();
-      if (tab === "search") renderSearch();
+      if (IP_ON && tab === "home") renderHome();
+      if (IP_ON && tab === "search") renderSearch();
       const top = stack[stack.length - 1];
       if (top) renderSub();
     }
@@ -3508,13 +3630,14 @@
       renderMini();
       const s = st();
       const sig = (s ? s.albumId + "|" + s.index + "|" + (s.playing ? 1 : 0) : "") + "|" + (msg && msg.host ? 1 : 0) + "|" + $("dot").classList.contains("is-on");
-      if (sig !== homeSig) { homeSig = sig; if (tab === "home") renderHome(); }
+      if (sig !== homeSig) { homeSig = sig; if (IP_ON && tab === "home") renderHome(); }
       const top = stack[stack.length - 1];
       if (top && top.type === "album" && playSig() !== subSig) renderSub();
     }
 
-    setTab("home");
-    return { on: true, render, refresh, onAlbum, onCovers, onResume, openAlbum, showAlbum, placeFilters, bacBack };
+    setTab(A12_ON ? "collection" : "home");
+    return { on: true, render, refresh, onAlbum, onCovers, onResume, openAlbum, showAlbum, placeFilters, bacBack,
+      coverOf: id => covers.get(id), askCovers };
   })();
 
   // ---------- Bouton « retour » (Android) : ferme la fenêtre ouverte au lieu de quitter ----------
@@ -3523,7 +3646,7 @@
   const SHEETS = { "sheet": () => openSheet(false), "th-sheet": () => openThoughts(false), "cl-sheet": () => openCollection(false), "sl-sheet": () => openSleep(false) };
   Object.keys(SHEETS).forEach(id => {
     new MutationObserver(() => {
-      if (IP.on && id === "cl-sheet") return;   // iPhone : page (onglet), pas une fenêtre
+      if (IP_ON && id === "cl-sheet") return;   // iPhone : page (onglet), pas une fenêtre
       const open = $(id).classList.contains("is-open");
       const mine = history.state && history.state.sheet === id;
       if (open && !mine) history.pushState({ sheet: id }, "");
@@ -3532,14 +3655,14 @@
   });
   window.addEventListener("popstate", () => {
     Object.keys(SHEETS).forEach(id => {
-      if (IP.on && id === "cl-sheet") return;
+      if (IP_ON && id === "cl-sheet") return;
       if ($(id).classList.contains("is-open") && !(history.state && history.state.sheet === id)) SHEETS[id]();
     });
   });
 
   // ---------- Démarrage ----------
 
-  if (token || QR_KEY) showRemote(); else showPair();
+  if (token || QR_KEY || A12_ON) showRemote(); else showPair();
   renderLyrics();
   connect();
 })();

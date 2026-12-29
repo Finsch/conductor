@@ -79,7 +79,7 @@ const MANUALS = [
         steps: [
           {
             title: "Ouvrir conductor. sur le PC",
-            body: "<p>Ouvrez conductor. (ou actualisez avec <code>Ctrl + F5</code>). Avant tout le reste, ce qui a été fait sur l'A12 revient : un message en bas à droite le résume (« A12 → PC : 3 écoutes, 1 h 42 d'écoute… »).</p>",
+            body: "<p>Ouvrez conductor. (ou actualisez avec <code>Ctrl + F5</code>). Avant tout le reste, ce qui a été fait sur l'A12 revient : un message en bas à droite le résume (« A12 → PC : 3 spins, 1 h 42 d'écoute… »).</p>",
             tip: "Bandeau « Autoriser l'accès » : cliquez-le (ou n'importe où) ; les paroles et pochettes de l'A12 suivent alors."
           },
           {
@@ -890,7 +890,7 @@ const MANUALS = [
           },
           {
             title: "Vous avez le fichier .lrc : l'importer",
-            body: "<p>Un <code>.lrc</code> contient déjà les temps (<code>[00:12.40]Karma police</code>) : pas besoin de caler.</p><ul><li><b>importer .lrc</b> (en bas du panneau des paroles) → choisissez le fichier : les paroles s'affichent tout de suite, synchronisées.</li><li>Ou ouvrez le <code>.lrc</code> dans le Bloc-notes, copiez tout, cliquez <b>coller</b> (ou <b>coller des paroles</b>) et collez : conductor. reconnaît les temps, le bouton devient <b>utiliser ces paroles</b>.</li></ul><p>Pas de .lrc ? Bouton <b>Lyricsify ↗</b> : une recherche de l'artiste et du titre sur lyricsify.com s'ouvre dans un nouvel onglet ; téléchargez le .lrc, puis <b>importer .lrc</b>.</p><p>La version importée remplace celle d'avant (LRCLIB, calage…), source « fichier .lrc importé ». Un décalage ? <b>modifier</b> → <b>tout décaler</b>.</p>",
+            body: "<p>Un <code>.lrc</code> contient déjà les temps (<code>[00:12.40]Karma police</code>) : pas besoin de caler.</p><p>Ouvrez le <code>.lrc</code> dans le Bloc-notes, copiez tout, cliquez <b>coller</b> (ou <b>coller des paroles</b>) : la zone montre les paroles déjà là ; sélectionnez tout (<kbd>Ctrl + A</kbd>) et collez par-dessus. conductor. reconnaît les temps, le bouton devient <b>utiliser ces paroles</b>.</p><p>Pas de .lrc ? Bouton <b>Lyricsify ↗</b> : une recherche de l'artiste et du titre sur lyricsify.com s'ouvre dans un nouvel onglet ; copiez le contenu du .lrc, puis <b>coller</b>.</p><p>Boutons du panneau : <b>modifier</b> · <b>recaler</b> · <b>coller</b> · <b>Lyricsify ↗</b> · <b>réessayer</b> (relance la recherche des paroles, après une coupure par exemple).</p><p>La version importée remplace celle d'avant (LRCLIB, calage…), source « fichier .lrc importé ». Un décalage ? <b>modifier</b> → <b>tout décaler</b>.</p>",
             tip: "Les morceaux du téléphone peuvent aussi avoir leur .lrc à côté du fichier audio, avec le même nom : Navidrome le transmet (relancez un scan après l'avoir ajouté). Mais si le karaoké a déjà des paroles enregistrées pour ce morceau, elles passent avant : importez plutôt."
           },
           {

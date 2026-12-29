@@ -2,7 +2,7 @@
 //
 // Les albums de la collection auxquels il manque quelque chose : pochette
 // (ou pochette seulement en ligne), genre, date de sortie, liste des titres,
-// intensité, ressenti.
+// intensité, ressenti, paroles (des morceaux sans paroles enregistrées).
 // Un clic sur l'album ouvre sa page pour compléter. Le × d'une étiquette
 // l'ignore pour cet album — album.ignoreMissing garde ces choix.
 
@@ -84,7 +84,7 @@
 
     // Filtres : un par critère, avec le nombre d'albums concernés
     const counts = Object.fromEntries(CHECKS.map(c => [c.id, withGaps.filter(x => x.list.some(g => g.check.id === c.id)).length]));
-    if (filter !== "all" && !counts[filter]) filter = "all";
+    if (filter !== "all" && !counts[filter] && !(filter === "lyrics" && !lyricsIndexDone)) filter = "all";
     const chip = (id, label, n) => {
       const b = el("button", "chip" + (filter === id ? " is-active" : ""), label + " " + n);
       b.type = "button";
@@ -116,4 +116,5 @@
   $("co-more").addEventListener("click", () => { shown += PAGE; render(); });
   document.addEventListener("albums:changed", render);
   render();
+  loadLyricsIndex(Store.all(), render);   // « paroles » : une fois les fichiers de paroles lus
 })();

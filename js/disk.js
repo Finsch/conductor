@@ -70,7 +70,7 @@ const Disk = window.top !== window ? frameDisk() : (function () {
 
   function fileContent() {
     const data = { version: 1, savedAt: Store.savedAt(), albums: Store.raw(), notes: Store.notes(), bacs: Store.bacs(),
-      listening: Store.listening() };
+      listening: Store.listening(), deleted: Store.deleted ? Store.deleted() : [] };
     return "// conductor. — votre collection. Fichier écrit par le site : ne pas modifier à la main.\n" +
       "window.CONDUCTOR_DATA = " + JSON.stringify(data, null, 1) + ";\n";
   }
@@ -409,14 +409,14 @@ const Disk = window.top !== window ? frameDisk() : (function () {
     if (state !== "ready") return;
     try {
       const dir = await handle.getDirectoryHandle(COVERS_DIR, { create: true });
-      const used = new Set(Store.raw()
+      const used = new Set(Store.rawAll()      // albums supprimés compris (page « albums supprimés »)
         .map(a => (a.cover || "").startsWith(COVERS_PATH) ? a.cover.slice(COVERS_PATH.length).split("?")[0] : null)
         .filter(Boolean));
       for await (const [name] of dir.entries()) {
         if (!used.has(name)) await dir.removeEntry(name);
       }
       // Paroles d'albums retirés de la collection
-      const ids = new Set(Store.raw().map(a => safeName(a.id) + ".js"));
+      const ids = new Set(Store.rawAll().map(a => safeName(a.id) + ".js"));
       const ldir = await handle.getDirectoryHandle("lyrics", { create: true });
       for await (const [name] of ldir.entries()) {
         if (!ids.has(name)) await ldir.removeEntry(name);
@@ -563,7 +563,7 @@ const Disk = window.top !== window ? frameDisk() : (function () {
       show = false;
     }
     if (writeError) {
-      parts.push(writeError, button("fermer", () => { writeError = ""; render(); }));
+      parts.push(writeError, button("réessayer", () => { writeError = ""; render(); writeNow(); }), button("fermer", () => { writeError = ""; render(); }));
       show = true;
     }
     if (coverNotice && !busy) {

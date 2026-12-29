@@ -82,7 +82,7 @@
 
   // Toutes les écoutes : { a, d (début), sec }
   const PLAYS = [];
-  ALL.forEach(a => (a.plays || []).forEach(p => {
+  Store.rawAll().forEach(a => (a.plays || []).forEach(p => {   // albums supprimés compris
     const d = new Date(p.startedAt || p.at);
     if (isNaN(d)) return;
     PLAYS.push({ a, d, end: new Date(p.at), sec: p.seconds || durationOf(a), dev: p.device === "a12" ? "a12" : "pc" });
@@ -211,7 +211,7 @@
     const art = el("a", null, r.a.artist);
     art.href = artistUrl(r.a.artist);
     m.appendChild(art);
-    card.append(t, m, el("p", "wr-card-meta", meta || plural(r.n, "écoute")));
+    card.append(t, m, el("p", "wr-card-meta", meta || plural(r.n, "spin")));
     return card;
   }
 
@@ -340,7 +340,7 @@
     const bestMonths = countMap(S.plays.filter(p => p.a.id === best.a.id), p => p.d.getMonth());
     const facts = el("div", "wr-facts");
     [
-      [String(best.n), plural(best.n, "écoute").replace(/^\d+ /, "")],
+      [String(best.n), plural(best.n, "spin").replace(/^\d+ /, "")],
       [hours(best.sec), "passées dessus"],
       [MONTHS[bestMonths[0][0]], "son mois"],
       [best.first.getDate() + " " + MONTHS_SHORT[best.first.getMonth()], "première écoute de l'année"]
@@ -429,7 +429,7 @@
         const c = el("span", "wr-srow-cover");
         if (r.a.cover) { const img = el("img"); img.src = localUrl(r.a.cover); img.alt = ""; img.onerror = () => img.remove(); c.appendChild(img); }
         const txt = el("span", "wr-srow-text");
-        txt.append(el("b", null, (i + 1) + ". " + r.a.title), el("small", null, r.a.artist + " · " + plural(r.n, "écoute")));
+        txt.append(el("b", null, (i + 1) + ". " + r.a.title), el("small", null, r.a.artist + " · " + plural(r.n, "spin")));
         row.append(c, txt);
         box.appendChild(row);
       });
@@ -479,7 +479,7 @@
       const [slot, n] = slots[0];
       const wd = countMap(S.plays, p => p.d.getDay())[0];
       rec("votre heure préférée", (slot * 2) + " h – " + (slot * 2 + 2 === 24 ? "minuit" : (slot * 2 + 2) + " h"),
-        pct(n, S.plays.length) + " % de vos écoutes · le " + DAYS[wd[0]] + " en tête");
+        pct(n, S.plays.length) + " % de vos spins · le " + DAYS[wd[0]] + " en tête");
     }
 
     // Décennie la plus écoutée
@@ -489,7 +489,7 @@
       const label = x => "années " + (x < 2000 ? String(x).slice(2) : String(x));
       const second = dec[1] ? " · puis les " + label(dec[1][0]) : "";
       rec("la décennie la plus écoutée", "les " + label(d),
-        pct(n, S.plays.length) + " % de vos écoutes" + second);
+        pct(n, S.plays.length) + " % de vos spins" + second);
     }
 
     // Le plus vite adopté : ajouté cette année, le plus écouté dans ses 7 premiers jours
@@ -498,7 +498,7 @@
       const n = S.plays.filter(p => p.a.id === a.id && p.d >= t0 && p.d - t0 < 7 * 86400000).length;
       return { a, n };
     }).sort((x, y) => y.n - x.n)[0];
-    if (quick && quick.n >= 2) rec("le plus vite adopté", quick.a.title, quick.a.artist + " · " + quick.n + " écoutes sa 1ʳᵉ semaine", albumHref(quick.a));
+    if (quick && quick.n >= 2) rec("le plus vite adopté", quick.a.title, quick.a.artist + " · " + quick.n + " spins sa 1ʳᵉ semaine", albumHref(quick.a));
 
     // Le plus fidèle : écouté le plus de mois d'affilée
     let loyal = null;
@@ -532,7 +532,7 @@
       const s6 = section("les moins écoutés de la collection");
       s6.appendChild(el("p", "wr-hint", "Dans la collection, et presque pas écoutés en " + year + " : à redécouvrir."));
       const g = el("div", "wr-grid wr-grid-3");
-      least.forEach(r => g.appendChild(albumCard(r, 0, r.n ? plural(r.n, "écoute") : "aucune écoute")));
+      least.forEach(r => g.appendChild(albumCard(r, 0, r.n ? plural(r.n, "spin") : "aucun spin")));
       s6.appendChild(g);
       root.appendChild(s6);
     }
@@ -565,7 +565,7 @@
       const row = el("div");
       const dot = el("i");
       dot.style.background = color;
-      row.append(dot, document.createTextNode(label), el("span", null, hours(sec) + " · " + plural(list.length, "écoute") + " · " + pct(sec, total) + " %"));
+      row.append(dot, document.createTextNode(label), el("span", null, hours(sec) + " · " + plural(list.length, "spin") + " · " + pct(sec, total) + " %"));
       leg.appendChild(row);
     });
     s.append(bar, leg);
@@ -583,7 +583,7 @@
         const c = el("span", "wr-srow-cover");
         if (r.a.cover) { const img = el("img"); img.src = localUrl(r.a.cover); img.alt = ""; img.onerror = () => img.remove(); c.appendChild(img); }
         const txt = el("span", "wr-srow-text");
-        txt.append(el("b", null, (i + 1) + ". " + r.a.title), el("small", null, r.a.artist + " · " + plural(r.n, "écoute")));
+        txt.append(el("b", null, (i + 1) + ". " + r.a.title), el("small", null, r.a.artist + " · " + plural(r.n, "spin")));
         row.append(c, txt);
         box.appendChild(row);
       });
@@ -607,14 +607,14 @@
     if (slots.length) {
       const [slot, n] = slots[0];
       rec("votre heure dehors", (slot * 2) + " h – " + (slot * 2 + 2 === 24 ? "minuit" : (slot * 2 + 2) + " h"),
-        pct(n, a12.length) + " % des écoutes sur l'A12");
+        pct(n, a12.length) + " % des spins sur l'A12");
     }
     // L'album le plus « nomade » : la plus grande part de ses écoutes sur l'A12 (2 au moins)
     const nomad = rankAlbums(a12).filter(r => r.n >= 2).map(r => {
       const all = S.plays.filter(p => p.a.id === r.a.id).length;
       return { r, all, share: r.n / all };
     }).sort((x, y) => y.share - x.share || y.r.n - x.r.n)[0];
-    if (nomad) rec("le plus nomade", nomad.r.a.title, nomad.r.a.artist + " · " + nomad.r.n + " de ses " + plural(nomad.all, "écoute") +
+    if (nomad) rec("le plus nomade", nomad.r.a.title, nomad.r.a.artist + " · " + nomad.r.n + " de ses " + plural(nomad.all, "spin") +
       " sur l'A12", albumHref(nomad.r.a));
     const gA = topGenres(a12, 1)[0], gP = topGenres(pc, 1)[0];
     if (gA) rec("le genre du dehors", gA, gP && gP !== gA ? "à la maison : " + gP : "comme à la maison");
@@ -627,7 +627,7 @@
     box.replaceChildren();
     const head = el("div", "wr-month-head");
     head.append(el("h3", null, MONTHS[m.i] + " " + year),
-      el("span", null, hours(m.sec) + " d'écoute · " + plural(m.albums, "album") + " · " + plural(m.plays.length, "écoute")));
+      el("span", null, hours(m.sec) + " d'écoute · " + plural(m.albums, "album") + " · " + plural(m.plays.length, "spin")));
     box.appendChild(head);
     if (!m.plays.length) { box.appendChild(el("p", "wr-hint", "Pas d'album écouté en entier ce mois-ci.")); return; }
     const cols = el("div", "wr-month-cols");

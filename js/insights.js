@@ -239,7 +239,7 @@
       const link = el("a", "rec-link");
       link.href = albumLink(a);
       link.append(el("span", "rec-title", a.title), document.createTextNode(" - " + a.artist));
-      li.append(link, el("span", "in-list-value", plural(a.plays.length, "écoute")));
+      li.append(link, el("span", "in-list-value", plural(a.plays.length, "spin")));
       return li;
     }) : [el("li", "hint", "Pas encore d'écoute comptée : elles s'ajoutent en écoutant vos fichiers avec le lecteur.")]));
 
@@ -270,6 +270,30 @@
   document.addEventListener("albums:changed", render);
   render();
   renderRediscover();   // une fois par visite (le bouton « d'autres » en tire de nouveaux)
+  // Albums supprimés : date, écoutes, dernière écoute ; « Remettre dans la collection »
+  function paintDeleted() {
+    const list = Store.deleted ? Store.deleted() : [];
+    $("in-del-title").textContent = "albums supprimés" + (list.length ? " · " + list.length : "");
+    const dl = d => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+    $("in-del").replaceChildren(...(list.length ? list.map(a => {
+      const li = el("li", "in-del-row");
+      const text = el("div", "in-del-text");
+      const t = el("a", "rec-link");
+      t.href = "album.html?id=" + encodeURIComponent(a.id);
+      t.append(el("span", "rec-title", a.title), document.createTextNode(" - " + a.artist + (yearOf(a) ? " (" + yearOf(a) + ")" : "")));
+      const n = (a.plays || []).length, last = n ? a.plays[n - 1].at : "";
+      const th = (a.thoughts || []).length;
+      text.append(t, el("span", "hint", "supprimé le " + dl(a.deletedAt) + " · " + (n ? plural(n, "spin") + " · dernier le " + dl(last) : "jamais écouté") + (th ? " · " + plural(th, "thought") : "")));
+      const back = el("button", "text-btn inline", "remettre dans la collection");
+      back.type = "button";
+      back.addEventListener("click", () => { Store.restore(a.id); document.dispatchEvent(new CustomEvent("albums:changed")); });
+      li.append(text, back);
+      return li;
+    }) : [el("li", "hint", "Aucun album supprimé.")]));
+  }
+  paintDeleted();
+  document.addEventListener("deleted:changed", paintDeleted);
+  if (location.hash === "#supprimes") setTimeout(() => $("supprimes").scrollIntoView({ block: "start" }), 50);
 })();
 
 // Export CSV : téléchargement de toute la collection (et next up)
@@ -298,7 +322,9 @@
     box.textContent = (n ? n + " fiche" + (n > 1 ? "s" : "") : "aucune fiche") + " à compléter →";
   };
   paint();
+  loadLyricsIndex(Store.all(), paint);   // paroles manquantes comprises
   document.addEventListener("albums:changed", paint);
+
 
   // Bilan de l'année (« wrapped ») : toujours accessible ; avant sa sortie, « any day now »
   (function wrappedLink() {

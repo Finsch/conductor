@@ -464,8 +464,8 @@
 
   // Écoutes : toujours ; dernière écoute : en plus avec le tri « Écouté récemment » ; date d'ajout :
   // en plus avec les tris « Ajouts récents / anciens »
-  const PLAYS_COL = { cls: "row-plays", label: "Écoutes", value: a => { const n = Core.playCount(a); return n ? n + (n > 1 ? " écoutes" : " écoute") : "pas d'écoute"; } };
-  const LAST_COL = { cls: "row-last", label: "Dernière écoute", short: "Dern. écoute", value: a => { const l = Core.lastPlay(a); return l ? Core.whenLabel(l) : "jamais"; } };
+  const PLAYS_COL = { cls: "row-plays", label: "Spins", value: a => { const n = Core.playCount(a); return n ? n + (n > 1 ? " spins" : " spin") : "0 spin"; } };
+  const LAST_COL = { cls: "row-last", label: "Dernier spin", short: "Dern. spin", value: a => { const l = Core.lastPlay(a); return l ? Core.whenLabel(l) : "jamais"; } };
   const ADDED_COL = { cls: "row-added", label: "Ajout", value: a => { const d = Core.addedAt(a); return d ? Core.whenLabel(d) : ""; } };
   function extraColumns() {
     if (state.sort === "listened-desc") return [PLAYS_COL, LAST_COL];
@@ -711,7 +711,7 @@
     const plays = (album.plays || []).length;
     document.getElementById("sp-extra").textContent = [
       album.aggressivity ? "intensité " + album.aggressivity + "/10" : "",
-      plays ? plural(plays, "écoute") : "",
+      plays ? plural(plays, "spin") : "",
       onPhone(album) ? "sur le téléphone" : ""
     ].filter(Boolean).join(" · ");
     const all = Store.all().length;

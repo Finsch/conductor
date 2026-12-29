@@ -104,6 +104,10 @@ const Karaoke = (function () {
     const close = (h, tol) => !dur || !h.duration || Math.abs(h.duration - dur) <= tol;
     const hits = [];
     const add = list => (list || []).forEach(h => { if (h && !hits.some(x => x.id === h.id)) hits.push(h); });
+    // Réponses reçues / requêtes échouées (coupure, délai dépassé, erreur du serveur) : si rien n'a
+    // répondu, c'est « LRCLIB injoignable », pas « pas de paroles »
+    let answered = 0, failed = 0;
+    const get = url => fetchJson(url).then(r => { answered++; return r; }, () => { failed++; return null; });
 
     // 1. Correspondance exacte (titre et artiste tels quels, puis nettoyés)
     const gets = [[info.artist, info.title]];
@@ -112,7 +116,7 @@ const Karaoke = (function () {
       let url = base + "get?artist_name=" + encodeURIComponent(ar || "") + "&track_name=" + encodeURIComponent(ti || "");
       if (info.album) url += "&album_name=" + encodeURIComponent(info.album);
       if (dur) url += "&duration=" + dur;
-      const h = await fetchJson(url).catch(() => null);
+      const h = await get(url);
       if (h && (h.syncedLyrics || h.instrumental)) return pick([h], close);
       add([h]);
     }
@@ -120,12 +124,14 @@ const Karaoke = (function () {
     const artists = [info.artist, artist].filter((v, i, l) => v && l.indexOf(v) === i);
     for (const ar of artists) {
       if (hits.some(h => h.syncedLyrics && close(h, 3))) break;
-      add(await fetchJson(base + "search?track_name=" + encodeURIComponent(title) + "&artist_name=" + encodeURIComponent(ar)).catch(() => null));
+      add(await get(base + "search?track_name=" + encodeURIComponent(title) + "&artist_name=" + encodeURIComponent(ar)));
     }
     if (!hits.some(h => h.syncedLyrics && close(h, 3))) {
-      add(await fetchJson(base + "search?q=" + encodeURIComponent(title + " " + artist)).catch(() => null));
+      add(await get(base + "search?q=" + encodeURIComponent(title + " " + artist)));
     }
-    return pick(hits, close);
+    const res = pick(hits, close);
+    if (!res && failed && !answered) throw new Error("LRCLIB injoignable");
+    return res;
   }
 
   function pick(hits, close) {
@@ -183,6 +189,7 @@ const Karaoke = (function () {
     // 0. Déjà enregistrées (trouvées avant, ou calées à la main)
     if (hasDisk() && info.albumId) {
       const saved = parseLrc(await Disk.readSynced(info.albumId, info.title).catch(() => null));
+      if (saved && isInstrumental(saved)) return { lines: null, plain: null, instrumental: true, source: "enregistrées", fromSaved: true };
       if (saved) return { lines: saved, plain: null, source: "enregistrées", fromSaved: true };
     }
     // 1. Stockage local : .lrc, sinon paroles intégrées au fichier
@@ -203,15 +210,21 @@ const Karaoke = (function () {
     if (!plain && hasDisk() && info.albumId) {
       const data = await Disk.readLyrics(info.albumId).catch(() => null);
       const k = key(info.title);
-      if (data && data[k] && data[k].text) { keepPlain(data[k].text, data[k].source || "page album"); plainSaved = true; }
+      if (data && data[k] && data[k].text) {
+        // « [Instrumental] » dans les paroles de la page album : karaoké « Instrumental ♪ », sans chercher plus
+        if (INSTR.test(data[k].text)) return { lines: null, plain: null, instrumental: true, source: "page album", fromSaved: true };
+        keepPlain(data[k].text, data[k].source || "page album"); plainSaved = true;
+      }
     }
     // 3. LRCLIB
-    const net = await lrclib(info).catch(() => null);
+    let offline = false;
+    const net = await lrclib(info).catch(() => { offline = true; return null; });
     if (net && net.lines) { save(info, net.lrc, "LRCLIB"); return Object.assign({}, net, { plain: plain || net.plain, plainSource: plain ? plainSource : "LRCLIB" }); }
     if (net && net.instrumental && !plain) return net;
     if (net && net.plain) keepPlain(net.plain, "LRCLIB");
     // Paroles simples déjà gardées pour la page album : rien à réenregistrer
-    return { lines: null, plain, source: plainSource, fromSaved: plainSaved };
+    // offline : LRCLIB n'a pas répondu (le karaoké propose « réessayer », rien n'est gardé en mémoire)
+    return { lines: null, plain, source: plainSource, fromSaved: plainSaved, offline };
   }
 
   // info : { albumId, artist, album, title, duration, src }
@@ -224,9 +237,21 @@ const Karaoke = (function () {
     if (!cache.has(k)) {
       const p = lookup(info);
       cache.set(k, p);
-      p.catch(() => cache.delete(k));
+      // Échec, ou LRCLIB injoignable : pas gardé, la prochaine fois on recherche de nouveau
+      p.then(r => { if (r && r.offline && !r.lines) cache.delete(k); }, () => cache.delete(k));
     }
     return cache.get(k);
+  }
+  // « réessayer » : oublie le résultat en mémoire pour ce morceau
+  function forget(info) { cache.delete(cacheKey(info)); }
+
+  // Morceau instrumental : « [Instrumental] », « Instrumental », « ♪ » seuls (collés, ou dans la page album)
+  const INSTR = /^\s*[\[(]?\s*(instrumental|instru|♪+)\s*[\])]?\s*$/i;
+  const isInstrumental = lines => lines.filter(l => l.text).length <= 1 && lines.some(l => INSTR.test(l.text || "")) ;
+  function saveInstrumental(info) {
+    cache.set(cacheKey(info), Promise.resolve({ lines: null, plain: null, instrumental: true, source: "marqué à la main" }));
+    const lrc = toLrc([{ t: 0, text: "[Instrumental]" }], { artist: info.artist, album: info.album, title: info.title, by: "instrumental" });
+    return hasDisk() ? Disk.writeSynced(info.albumId, info.title, lrc) : Promise.resolve(false);
   }
 
   // Paroles calées à la main : enregistrées et utilisées tout de suite
@@ -246,5 +271,5 @@ const Karaoke = (function () {
     return ans;
   }
 
-  return { find, parseLrc, toLrc, stripTimes, lineAt, lrclib, cleanTitle, mainArtist, saveManual, key };
+  return { find, forget, saveInstrumental, isInstrumentalText: t => INSTR.test(t || ""), parseLrc, toLrc, stripTimes, lineAt, lrclib, cleanTitle, mainArtist, saveManual, key };
 })();

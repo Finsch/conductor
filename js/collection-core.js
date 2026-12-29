@@ -201,7 +201,7 @@
   function sortInfo(a, sortId) {
     if (/^aggro/.test(sortId)) return a.aggressivity ? a.aggressivity + "/10" : "";
     if (sortId === "listened-desc") { const l = lastPlay(a); return l ? whenLabel(l) : "jamais écouté"; }
-    if (/^plays/.test(sortId)) { const n = playCount(a); return n + " écoute" + (n > 1 ? "s" : ""); }
+    if (/^plays/.test(sortId)) { const n = playCount(a); return n + " spin" + (n > 1 ? "s" : ""); }
     return "";
   }
 

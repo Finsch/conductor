@@ -289,7 +289,7 @@ const PhoneSync = (function () {
     if (!st && !files) return "";
     const parts = [];
     if (st) {
-      if (st.plays) parts.push(st.plays + " écoute" + (st.plays > 1 ? "s" : ""));
+      if (st.plays) parts.push(st.plays + " spin" + (st.plays > 1 ? "s" : ""));
       if (st.seconds >= 60) { const m = Math.round(st.seconds / 60); parts.push((m >= 60 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") : m + " min") + " d'écoute"); }
       if (st.thoughts) parts.push(st.thoughts + " album" + (st.thoughts > 1 ? "s" : "") + " avec thoughts");
       if (st.albums) parts.push(st.albums + " album" + (st.albums > 1 ? "s" : "") + " ajouté" + (st.albums > 1 ? "s" : ""));

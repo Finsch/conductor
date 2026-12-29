@@ -284,8 +284,48 @@ const ALBUM_CHECKS = [
   { id: "date",   label: "date de sortie",  missing: a => !a.releaseDate && !a.year },
   { id: "tracks", label: "liste des titres", missing: a => !(a.tracks || []).length && !a.trackCount },
   { id: "aggro",  label: "intensité",       missing: a => !a.aggressivity },
-  { id: "moods",  label: "ressenti",        missing: a => !(a.moods || []).length }
+  { id: "moods",  label: "ressenti",        missing: a => !(a.moods || []).length },
+  // Paroles enregistrées (datastorage/lyrics/) pour chaque morceau : « paroles 3/10 » ; connues
+  // une fois les fichiers lus (loadLyricsIndex), jusque-là l'album ne compte pas comme incomplet
+  { id: "lyrics", label: "paroles",         missing: a => lyricsGap(a) }
 ];
+
+// ---------- Paroles enregistrées : quels morceaux en ont ----------
+const LYRICS_INDEX = new Map();   // id d'album → Set des titres (simplifiés) qui ont des paroles
+let lyricsIndexDone = false;
+const lyricsKey = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function lyricsGap(a) {
+  const have = LYRICS_INDEX.get(a.id);
+  const tracks = a.tracks || [];
+  if (!lyricsIndexDone || !tracks.length) return false;
+  const n = have ? tracks.filter(t => have.has(lyricsKey(t.title))).length : 0;
+  return n < tracks.length ? n + "/" + tracks.length : false;
+}
+// Lit datastorage/lyrics/<album>.js pour chaque album (par paquets), puis rappelle done()
+function loadLyricsIndex(albums, done) {
+  if (lyricsIndexDone) { if (done) done(); return; }
+  if (typeof Disk === "undefined" || !Disk.lyricsPath) return;
+  const ids = albums.filter(a => (a.tracks || []).length).map(a => a.id);
+  let i = 0, running = 0;
+  const finish = id => {
+    const saved = Object.assign({}, (window.CONDUCTOR_LYRICS && window.CONDUCTOR_LYRICS[id]) || {}, (Disk.pendingLyricsFor && Disk.pendingLyricsFor(id)) || {});
+    LYRICS_INDEX.set(id, new Set(Object.keys(saved).filter(k => saved[k] && String(saved[k].text || "").trim())));
+    running--;
+    next();
+  };
+  const next = () => {
+    while (running < 16 && i < ids.length) {
+      const id = ids[i++];
+      running++;
+      const s = document.createElement("script");
+      s.src = Disk.lyricsPath(id);
+      s.onload = s.onerror = () => { s.remove(); finish(id); };
+      document.head.appendChild(s);
+    }
+    if (!running && i >= ids.length && !lyricsIndexDone) { lyricsIndexDone = true; if (done) done(); }
+  };
+  next();
+}
 
 // Albums de la collection avec au moins un manque (hors critères ignorés)
 function incompleteCount(albums) {
@@ -322,8 +362,8 @@ function collectionCsv(albums) {
     ["favori", a => a.favorite ? "oui" : ""],
     ["morceaux", a => a.trackCount || (a.tracks || []).length || ""],
     ["durée (min)", a => length(a) ? Math.round(length(a) / 60) : ""],
-    ["écoutes", a => (a.plays || []).length],
-    ["dernière écoute", a => { const p = a.plays || []; return p.length ? (p[p.length - 1].at || "").slice(0, 10) : ""; }],
+    ["spins", a => (a.plays || []).length],
+    ["dernier spin", a => { const p = a.plays || []; return p.length ? (p[p.length - 1].at || "").slice(0, 10) : ""; }],
     ["ajouté le", a => (a.addedAt || (a.logs && a.logs[0] && a.logs[0].loggedAt) || "").slice(0, 10)],
     ["next up", a => a.nextUp ? "oui" : ""]
   ];
@@ -370,6 +410,20 @@ const Store = (function () {
     try { const c = loadCrates(); if (c.some(b => b.id === "auto-never")) saveCrates(c.filter(b => b.id !== "auto-never")); } catch (e) {}
   }, 0);
 
+  // Albums supprimés de la collection : gardés à part, avec leurs écoutes et leurs thoughts, pour que
+  // le journal, les récaps et le Wrapped ne perdent rien. [{ …album, deletedAt, deletedFromBacs: [bacId…] }]
+  // Page : insights → « albums supprimés » (remettre dans la collection).
+  const DELETED_KEY = "conductor01.deleted";
+  function loadDeleted() {
+    try { const d = JSON.parse(localStorage.getItem(DELETED_KEY)); return Array.isArray(d) ? d : []; } catch (e) { return []; }
+  }
+  function saveDeleted(list) {
+    localStorage.setItem(DELETED_KEY, JSON.stringify(list));
+    localStorage.setItem(SAVED_KEY, new Date().toISOString());
+    document.dispatchEvent(new CustomEvent("deleted:changed"));
+    if (typeof Disk !== "undefined") Disk.changed();
+  }
+
   function loadListening() {
     try { return JSON.parse(localStorage.getItem(LISTEN_KEY)) || {}; } catch (e) { return {}; }
   }
@@ -388,6 +442,7 @@ const Store = (function () {
         if (file.notes && typeof file.notes === "object") localStorage.setItem(NOTES_KEY, JSON.stringify(file.notes));
         if (file.listening && typeof file.listening === "object") localStorage.setItem(LISTEN_KEY, JSON.stringify(file.listening));
         if (Array.isArray(file.bacs)) localStorage.setItem(CRATES_KEY, JSON.stringify(file.bacs));
+        if (Array.isArray(file.deleted)) localStorage.setItem(DELETED_KEY, JSON.stringify(file.deleted));
         localStorage.setItem(SAVED_KEY, file.savedAt || new Date().toISOString());
         return true;
       } catch (e) {
@@ -445,7 +500,7 @@ const Store = (function () {
   function mergeRecord(pc, base, phone, stats) {
     const keys = new Set(Object.keys(phone).concat(base ? Object.keys(base) : []));
     for (const k of keys) {
-      if (k === "id") continue;
+      if (k === "id" || k === "editedAt") continue;
       const bv = base ? base[k] : undefined, pv = phone[k];
       if (base && J(bv) === J(pv)) continue;                       // pas touché sur le téléphone
       if (Array.isArray(pv) || Array.isArray(bv)) {
@@ -461,7 +516,11 @@ const Store = (function () {
       }
       if (!base) continue;                                          // sans base : pas de champ simple
       if (addOnly && (pv === undefined || pv === null || J(pc[k]) !== J(bv))) continue;   // ni effacé, ni remplacé si changé ici
+      // addOnly : seulement une modification datée sur l'A12 (editedAt), plus récente que celle d'ici ;
+      // une page restée ancienne renvoie des valeurs d'avant, sans date récente : ignorées
+      if (addOnly && k !== "updatedAt" && !(String((phone.editedAt || {})[k] || "") > String((pc.editedAt || {})[k] || ""))) continue;
       if (pv === undefined) delete pc[k]; else pc[k] = pv;
+      if (addOnly && phone.editedAt && phone.editedAt[k]) pc.editedAt = Object.assign({}, pc.editedAt || {}, { [k]: phone.editedAt[k] });
       stats.changed++;
     }
   }
@@ -478,8 +537,21 @@ const Store = (function () {
     const albums = load();
     const byId = new Map(albums.map(a => [a.id, a]));
     const baseById = new Map(base ? base.albums.map(a => [a.id, a]) : []);
+    const dead = loadDeleted(), deadById = new Map(dead.map(a => [a.id, a]));
+    let deadChanged = false;
+    // Supprimés sur l'autre appareil (fichier sans cet album dans la collection) : gardés aussi ici, à part
+    for (const x of phoneFile.deleted || []) {
+      if (x && x.id && !deadById.has(x.id) && !byId.has(x.id)) { dead.push(x); deadById.set(x.id, x); deadChanged = true; }
+    }
     for (const ph of phoneFile.albums) {
       if (!ph || !ph.id) continue;
+      // Album supprimé ici : il ne revient pas ; ses écoutes et thoughts faites là-bas rejoignent sa fiche gardée
+      if (deadById.has(ph.id) && !byId.has(ph.id)) {
+        const d = deadById.get(ph.id), before = J(d);
+        ["plays", "thoughts"].forEach(k => { if (Array.isArray(ph[k])) d[k] = mergeList(d[k], null, ph[k]); });
+        if (J(d) !== before) { deadChanged = true; stats.plays += Math.max(0, (d.plays || []).length - (JSON.parse(before).plays || []).length); }
+        continue;
+      }
       const pc = byId.get(ph.id), b = baseById.get(ph.id);
       if (!pc) {
         if (!b) {
@@ -523,10 +595,22 @@ const Store = (function () {
     const bacs = loadCrates();
     const bacById = new Map(bacs.map(x => [x.id, x]));
     const baseBacs = new Map(base && Array.isArray(base.bacs) ? base.bacs.map(x => [x.id, x]) : []);
+    // A12 → PC (addOnly) : une page restée ancienne sur l'A12 peut renvoyer les bacs d'avant. On ne
+    // prend donc d'un bac que ce qui est vraiment plus récent :
+    //  - un bac absent d'ici n'est ajouté que s'il a été créé après le dernier envoi du PC (sinon,
+    //    c'est un bac supprimé ici qui reviendrait) ;
+    //  - un bac existant ici n'est modifié que si sa date de modification sur l'A12 est plus récente.
+    const sentAt = base && base.savedAt ? Date.parse(base.savedAt) : 0;
     for (const ph of phoneFile.bacs || []) {
       if (!ph || !ph.id) continue;
       const pc = bacById.get(ph.id), b = baseBacs.get(ph.id);
-      if (!pc) { if (!b) { bacs.push(ph); stats.bacs++; } continue; }
+      if (!pc) {
+        if (b) continue;
+        if (addOnly && sentAt && !(Date.parse(ph.createdAt || "") > sentAt)) continue;
+        bacs.push(ph); stats.bacs++;
+        continue;
+      }
+      if (addOnly && !(String(ph.updatedAt || "") > String(pc.updatedAt || ""))) continue;
       const before = J(pc);
       mergeRecord(pc, b || null, ph, { plays: 0, thoughts: 0, changed: 0 });
       if (J(pc) !== before) stats.bacs++;
@@ -545,11 +629,18 @@ const Store = (function () {
       document.dispatchEvent(new CustomEvent("notes:changed"));
     }
     if (stats.bacs) saveCrates(bacsOut);
+    if (deadChanged) saveDeleted(dead);
     if (stats.seconds || stats.notes) {
       localStorage.setItem(SAVED_KEY, new Date().toISOString());
       if (typeof Disk !== "undefined") Disk.changed();
     }
     return stats;
+  }
+
+  // Un album supprimé qu'on ajoute de nouveau revient tel qu'il était (écoutes, thoughts, bacs)
+  function reviveSame(album) {
+    const d = findSame(loadDeleted(), album);
+    if (d && !findSame(load(), album)) Store.restore(d.id);
   }
 
   function load() {
@@ -894,6 +985,13 @@ const Store = (function () {
       const albums = load();
       const album = albums.find(a => a.id === id);
       if (!album) return null;
+      // Date de modification de chaque champ simple (tier, intensité, genre…) : la synchro A12 → PC ne
+      // reprend une valeur de l'A12 que si elle y a été modifiée plus récemment (voir mergeRecord)
+      const stamp = Object.keys(patch).filter(k => !/^(plays|logs|thoughts|favorites|unstarred|tracks|editedAt|cover\w*|serverCover|enrichedAt)$/.test(k) && (patch[k] === null || typeof patch[k] !== "object" || Array.isArray(patch[k])));
+      if (stamp.length) {
+        const now = new Date().toISOString();
+        patch = Object.assign({}, patch, { editedAt: Object.assign({}, album.editedAt || {}, ...stamp.map(k => ({ [k]: now }))) });
+      }
       // ★ retirée : notée (unstarred) pour que le retrait fait sur l'A12 passe aussi sur le PC
       if (Array.isArray(patch.favorites)) {
         const now = new Date().toISOString(), next = new Set(patch.favorites);
@@ -910,11 +1008,58 @@ const Store = (function () {
       return album;
     },
 
+    // Supprimer : un album « next up » part simplement ; un album de la collection est gardé à part
+    // (écoutes, thoughts, temps : le journal, les récaps et le Wrapped ne perdent rien), retiré de ses bacs.
     remove(id) {
       const albums = load();
       const gone = albums.find(a => a.id === id);
       if (gone && gone.nextUp && gone.priority) closeRank(albums, gone.priority);
+      if (gone && !gone.nextUp) {
+        const bacs = loadCrates();
+        const inBacs = bacs.filter(b => (b.albums || []).includes(id));
+        if (inBacs.length) {
+          const now = new Date().toISOString();
+          inBacs.forEach(b => { b.albums = b.albums.filter(x => x !== id); b.updatedAt = now; });
+          saveCrates(bacs);
+        }
+        const dead = loadDeleted().filter(a => a.id !== id);
+        dead.push(Object.assign({}, gone, { deletedAt: new Date().toISOString(), deletedFromBacs: inBacs.map(b => b.id) }));
+        saveDeleted(dead);
+      }
       save(albums.filter(a => a.id !== id));
+    },
+
+    // Albums supprimés (les plus récents d'abord) ; en remettre un dans la collection (et ses bacs)
+    deleted() {
+      return loadDeleted().slice().sort((a, b) => String(b.deletedAt || "").localeCompare(String(a.deletedAt || "")));
+    },
+    getDeleted(id) {
+      return loadDeleted().find(a => a.id === id) || null;
+    },
+    restore(id) {
+      const dead = loadDeleted();
+      const d = dead.find(a => a.id === id);
+      if (!d) return null;
+      const albums = load();
+      if (!albums.some(a => a.id === id)) {
+        const back = Object.assign({}, d);
+        delete back.deletedAt; delete back.deletedFromBacs;
+        albums.push(back);
+        save(albums);
+      }
+      const bacs = loadCrates();
+      let touched = false;
+      (d.deletedFromBacs || []).forEach(bid => {
+        const b = bacs.find(x => x.id === bid);
+        if (b && !b.albums.includes(id)) { b.albums.push(id); b.updatedAt = new Date().toISOString(); touched = true; }
+      });
+      if (touched) saveCrates(bacs);
+      saveDeleted(dead.filter(a => a.id !== id));
+      return Store.get(id);
+    },
+    // Pour les statistiques (journal, récaps, Wrapped) : la collection et les albums supprimés
+    rawAll() {
+      return load().concat(loadDeleted());
     },
 
     // Même album = même identifiant, ou même artiste + même titre
@@ -940,6 +1085,7 @@ const Store = (function () {
 
     // Ajoute un album sans écoute (import depuis vos fichiers)
     addAlbum(album) {
+      reviveSame(album);
       const albums = load();
       const existing = findSame(albums, album);
       if (existing) return existing;
@@ -952,6 +1098,7 @@ const Store = (function () {
 
     // Ajoute une écoute ; crée l'album s'il n'est pas encore dans la collection
     logAlbum(album, log) {
+      reviveSame(album);
       const albums = load();
       let entry = findSame(albums, album);
       // Déjà dans la collection : pas de second ajout

@@ -29,7 +29,7 @@ const SessionRecap = (function () {
   // Toutes les écoutes : { a, p, start, end, sec, dev }
   function allPlays() {
     const out = [];
-    Store.raw().forEach(a => (a.plays || []).forEach(p => {
+    Store.rawAll().forEach(a => (a.plays || []).forEach(p => {
       if (!p || !p.at) return;
       const end = new Date(p.at);
       const start = p.startedAt ? new Date(p.startedAt) : new Date(end - durationOf(a) * 1000);
@@ -40,7 +40,7 @@ const SessionRecap = (function () {
   // Ce qui s'est passé d'autre entre deux dates : thoughts, bacs, ajouts
   function extras(from, to) {
     const inside = iso => { const t = Date.parse(iso || ""); return t >= from && t <= to; };
-    const albums = Store.raw();
+    const albums = Store.rawAll();
     const thoughts = [];
     albums.forEach(a => (a.thoughts || []).forEach(t => { if (inside(t.at)) thoughts.push({ a, t }); }));
     const bacs = Store.bacs ? Store.bacs() : [];
@@ -248,7 +248,7 @@ const SessionRecap = (function () {
       const src = coverOf(best.a);
       if (src) { const img = el("img"); img.src = src; img.alt = ""; img.onerror = () => img.remove(); cov.append(img); }
       const t = el("div", "sr-text");
-      t.append(el("b", null, best.a.title), el("span", null, best.a.artist), el("small", null, plural(best.n, "écoute") + " · " + dur(best.sec)));
+      t.append(el("b", null, best.a.title), el("span", null, best.a.artist), el("small", null, plural(best.n, "spin") + " · " + dur(best.sec)));
       hero.append(cov, t);
       hero.addEventListener("click", () => goAlbum(best.a.id));
       out.push(hero);
@@ -257,13 +257,13 @@ const SessionRecap = (function () {
     if (s.top.length > 1) {
       out.push(el("h3", "sr-h", "Top 5"));
       const ul = el("ul", "sr-list");
-      s.top.slice(0, 5).forEach((c, i) => ul.append(albumRow(c.a, el("span", "sr-time", String(i + 1)), plural(c.n, "écoute"))));
+      s.top.slice(0, 5).forEach((c, i) => ul.append(albumRow(c.a, el("span", "sr-time", String(i + 1)), plural(c.n, "spin"))));
       out.push(ul);
     }
     if (s.discoveries.length) {
       out.push(el("h3", "sr-h", "Découvertes · " + s.discoveries.length));
       const ul = el("ul", "sr-list");
-      s.discoveries.slice(0, 12).forEach(c => ul.append(albumRow(c.a, el("span", "sr-time", "new"), c.n > 1 ? plural(c.n, "écoute") : "")));
+      s.discoveries.slice(0, 12).forEach(c => ul.append(albumRow(c.a, el("span", "sr-time", "new"), c.n > 1 ? plural(c.n, "spin") : "")));
       out.push(ul);
     }
     // Tendances
@@ -282,7 +282,7 @@ const SessionRecap = (function () {
     if (s.bestDay) facts.push("Jour le plus actif : " + new Date(s.bestDay[0] + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + " (" + dur(s.bestDay[1]) + ")");
     const mom = s.moments.filter(m => m.share > 0.005).sort((a, b) => b.share - a.share).map(m => m.n + " " + Math.round(m.share * 100) + " %");
     if (mom.length) facts.push("Moments : " + mom.join(" · "));
-    if (s.a12) facts.push("Sur l'A12 : " + s.a12 + " / " + s.plays.length + " écoutes");
+    if (s.a12) facts.push("Sur l'A12 : " + s.a12 + " / " + s.plays.length + " spins");
     const fu = el("ul", "sr-more");
     facts.forEach(f => fu.append(el("li", null, f)));
     out.push(fu, ...moreList(s));

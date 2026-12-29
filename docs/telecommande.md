@@ -133,6 +133,12 @@ réseau local) ; elles s'affichent tout de suite, même avec une connexion faibl
 
 ## iPad
 
+**Pages album** (comme sur l'iPhone, en colonne centrée) : toucher un album dans la collection, un bac, la
+file d'attente, ou le morceau / l'album dans le lecteur. Lecture, file, copier, ♥, ⋯ (thoughts, bac,
+copier), morceaux (toucher pour lancer, ★), intensité, tier, styles, liens Google et Genius, « Vous
+aimerez peut-être ». Année, famille, styles et artiste ouvrent la collection filtrée. ‹ Retour (ou glisser
+depuis le bord gauche) revient là où on était.
+
 Même télécommande que sur iPhone, dans Safari (appli : **Partager** → **Sur l'écran d'accueil**), mise en
 page pour la tablette :
 

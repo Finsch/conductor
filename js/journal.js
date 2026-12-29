@@ -36,7 +36,7 @@
   // Thoughts : réflexions écrites sur les pages album (album.thoughts), de la plus récente à la plus ancienne
   function allThoughts() {
     const out = [];
-    Store.raw().forEach(a => (a.thoughts || []).forEach(t => { if (t && t.at && t.text) out.push({ album: a, t, at: new Date(t.at) }); }));
+    Store.rawAll().forEach(a => (a.thoughts || []).forEach(t => { if (t && t.at && t.text) out.push({ album: a, t, at: new Date(t.at) }); }));
     return out.sort((x, y) => y.at - x.at);
   }
   const thoughtHref = x => "album.html?id=" + encodeURIComponent(x.album.id) + "&thoughts=" + encodeURIComponent(x.t.id);
@@ -67,7 +67,7 @@
 
   function allPlays() {
     const out = [];
-    Store.raw().forEach(a => (a.plays || []).forEach(p => {
+    Store.rawAll().forEach(a => (a.plays || []).forEach(p => {   // albums supprimés compris : l'historique reste
       const end = new Date(p.at);
       if (isNaN(end)) return;
       const start = p.startedAt ? new Date(p.startedAt) : new Date(end.getTime() - (durationOf(a) || 0) * 1000);
@@ -233,7 +233,7 @@
       copyText(lines.join("\n")).then(() => {
         b.innerHTML = DONE_ICON;
         b.classList.add("is-done");
-        b.title = plural(lines.length, "écoute") + " copiée" + (lines.length > 1 ? "s" : "");
+        b.title = plural(lines.length, "spin") + " copié" + (lines.length > 1 ? "s" : "");
       }).catch(() => { b.title = "Copie impossible : le navigateur l'a refusée"; })
         .finally(() => setTimeout(() => {
           b.innerHTML = COPY_ICON;
@@ -607,14 +607,14 @@
       const n = count.get(k) || 0;
       total += n;
       const cell = el("i", "jr-heat-" + Math.min(n, 3) + (k === dayKey(today) ? " is-today" : ""));
-      cell.title = d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear() + " : " + (n ? plural(n, "écoute") : "aucune écoute");
+      cell.title = d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear() + " : " + (n ? plural(n, "spin") : "aucun spin");
       box.appendChild(cell);
     }
     let streak = 0;
     const d = new Date(end);
     if (!count.get(dayKey(d))) d.setDate(d.getDate() - 1);
     while (count.get(dayKey(d))) { streak++; d.setDate(d.getDate() - 1); }
-    $("jr-heat-note").textContent = plural(total, "écoute") + (streak > 1 ? " · série en cours : " + streak + " jours" : "");
+    $("jr-heat-note").textContent = plural(total, "spin") + (streak > 1 ? " · série en cours : " + streak + " jours" : "");
   }
 
   // ---------- Chiffres du mois ----------
@@ -624,8 +624,8 @@
     const albums = new Set(inMonth.map(p => p.album.id));
     const total = inMonth.reduce((s, p) => s + durationOf(p.album), 0);
     $("jr-summary").textContent = inMonth.length
-      ? [plural(inMonth.length, "écoute"), plural(albums.size, "album"), total ? formatLength(total) : ""].filter(Boolean).join(" · ")
-      : "Aucune écoute.";
+      ? [plural(inMonth.length, "spin"), plural(albums.size, "album"), total ? formatLength(total) : ""].filter(Boolean).join(" · ")
+      : "Aucun spin.";
 
     const rows = [];
     // small : taille du texte courant (comme la fiche d'un album)
@@ -664,7 +664,7 @@
       }
 
       const genres = tally(inMonth, p => p.album.genre).slice(0, 3);
-      if (genres.length) add("genres dominants", genres.map(([g, n]) => link(g.toLowerCase(), searchHref(g), plural(n, "écoute") + " · chercher dans la collection")), true);
+      if (genres.length) add("genres dominants", genres.map(([g, n]) => link(g.toLowerCase(), searchHref(g), plural(n, "spin") + " · chercher dans la collection")), true);
 
       const firstSeen = new Map();
       plays.slice().reverse().forEach(p => { if (!firstSeen.has(p.album.id)) firstSeen.set(p.album.id, p.start); });
@@ -1158,6 +1158,64 @@
   });
   $("jr-find-close").addEventListener("click", () => findDialog.close());
   findDialog.addEventListener("click", e => { if (e.target === findDialog) findDialog.close(); });
+
+  // ---------- Vue « thoughts » : toutes les thoughts, groupées par mois ----------
+  const mainEl = document.querySelector("main.journal");
+  const thList = $("jr-th-list"), thSearch = $("jr-th-search");
+  const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  function renderThoughts() {
+    const all = allThoughts();
+    $("jr-tab-thoughts").textContent = "thoughts" + (all.length ? " · " + all.length : "");
+    if (thList.closest("[hidden]")) return;
+    const q = norm(thSearch.value.trim());
+    const list = q ? all.filter(x => norm(x.t.text + " " + x.album.title + " " + x.album.artist).includes(q)) : all;
+    $("jr-th-count").textContent = !all.length ? "Pas encore de thoughts : écrivez-en sur les pages album."
+      : q ? plural(list.length, "thought") + " sur " + all.length : plural(all.length, "thought") + ", sur " + plural(new Set(all.map(x => x.album.id)).size, "album");
+    const out = [];
+    let month = "";
+    list.forEach(x => {
+      const m = MONTHS[x.at.getMonth()] + " " + x.at.getFullYear();
+      if (m !== month) { month = m; out.push(el("h2", "block-title jr-th-month", m)); }
+      const item = el("article", "jr-th");
+      const cov = el("a", "jr-th-cover");
+      cov.href = albumHref(x.album);
+      const img = coverImg(x.album, 120);
+      if (img) cov.appendChild(img);
+      const body = el("div", "jr-th-body");
+      const head = el("p", "jr-th-head");
+      const t = el("a", "jr-thought-album", x.album.title);
+      t.href = thoughtHref(x);
+      t.title = "Ouvrir les thoughts de " + x.album.title;
+      head.append(t, el("span", "jr-thought-artist", x.album.artist + (x.album.year ? " · " + x.album.year : "")));
+      const meta = el("p", "jr-th-meta", longDate(x.at) + " · " + hhmm(x.at) + (x.t.edited ? " · modifiée" : ""));
+      if (x.t.moment) meta.appendChild(el("span", "jr-thought-moment", " · ♪ " + (x.t.moment.index + 1) + ". " + x.t.moment.title + " · " + mmssTh(x.t.moment.time)));
+      body.append(head, el("p", "jr-thought-text", x.t.text), meta);
+      item.append(cov, body);
+      out.push(item);
+    });
+    if (q && !list.length) out.push(el("p", "hint", "Aucune thought ne correspond à « " + thSearch.value.trim() + " »."));
+    thList.replaceChildren(...out);
+  }
+  function setView(v) {
+    const th = v === "thoughts";
+    mainEl.classList.toggle("is-thoughts", th);
+    $("jr-th-view").hidden = !th;
+    document.querySelectorAll(".jr-tab").forEach(a => a.classList.toggle("is-on", a.dataset.view === v));
+    $("jr-facts").textContent = th ? "Vos thoughts sur les albums, de la plus récente à la plus ancienne." : "Vos écoutes et vos notes, jour après jour.";
+    renderThoughts();
+    if (th) window.scrollTo(0, 0);
+  }
+  document.querySelectorAll(".jr-tab").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    const v = a.dataset.view;
+    history.replaceState(null, "", v === "thoughts" ? "#thoughts" : location.pathname + location.search);
+    setView(v);
+  }));
+  let thTimer = null;
+  thSearch.addEventListener("input", () => { clearTimeout(thTimer); thTimer = setTimeout(renderThoughts, 120); });
+  window.addEventListener("hashchange", () => setView(location.hash === "#thoughts" ? "thoughts" : "journal"));
+  document.addEventListener("albums:changed", renderThoughts);
+  setView(location.hash === "#thoughts" ? "thoughts" : "journal");
 
   // ---------- Démarrage ----------
 

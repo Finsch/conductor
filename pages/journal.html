@@ -33,7 +33,7 @@
 
     <div class="jr-layout">
       <div class="jr-main">
-        <div class="jr-title-row">
+        <div class="jr-title-row jr-keep">
           <h1 class="album-heading">journal</h1>
           <button type="button" class="jr-icon-btn" id="jr-search-btn" title="Rechercher dans les notes" aria-label="Rechercher dans les notes">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9l4 4V11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M5 3.5v17h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 8.5h5M8 12h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="16.5" cy="16.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M19 19l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -43,7 +43,18 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 10h16M8.5 3v4M15.5 3v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <p class="album-facts">Vos écoutes et vos notes, jour après jour.</p>
+        <p class="album-facts jr-keep" id="jr-facts">Vos écoutes et vos notes, jour après jour.</p>
+        <!-- Deux vues : le journal (calendrier, graphes) et toutes les thoughts -->
+        <nav class="jr-tabs jr-keep" aria-label="Vues du journal">
+          <a href="#" class="jr-tab is-on" data-view="journal">journal</a>
+          <a href="#thoughts" class="jr-tab" data-view="thoughts" id="jr-tab-thoughts">thoughts</a>
+        </nav>
+        <!-- Toutes les thoughts, de la plus récente à la plus ancienne (comme sur le profil public) -->
+        <section class="jr-th-view jr-keep" id="jr-th-view" hidden>
+          <input type="search" class="field jr-th-search" id="jr-th-search" placeholder="Filtrer : un mot, un album, un artiste…" autocomplete="off">
+          <p class="hint" id="jr-th-count"></p>
+          <div id="jr-th-list"></div>
+        </section>
 
         <!-- Ce jour-là : anniversaires de sortie (js/today.js) -->
         <div class="today-stack" id="today-stack" hidden></div>
