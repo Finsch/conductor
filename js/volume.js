@@ -13,6 +13,7 @@
 
 (function () {
   const KEY = "conductor01.volume";
+  const NORM_KEY = "conductor01.normalize";
   const MAX = 20;
   const HIDE_AFTER = 1400;   // ms sans réglage avant de masquer la réglette
 
@@ -185,7 +186,26 @@
     mute.addEventListener("click", () => toggleMute(false));
     const value = document.createElement("span");
     value.className = "vol-value";
-    box.append(mute, makeBar(false, false), value);
+    // ≈ : volume égalisé entre albums (js/loudness.js, dans l'enveloppe) — activé par défaut
+    const norm = document.createElement("button");
+    norm.type = "button";
+    norm.className = "vol-norm";
+    norm.textContent = "≈";
+    const paintNorm = () => {
+      let on = true;
+      try { on = localStorage.getItem(NORM_KEY) !== "0"; } catch (e) {}
+      norm.classList.toggle("is-on", on);
+      norm.setAttribute("aria-pressed", String(on));
+      norm.title = on ? "Volume égalisé entre albums : activé (cliquer pour désactiver)"
+        : "Volume égalisé entre albums : désactivé (cliquer pour activer)";
+    };
+    norm.addEventListener("click", () => {
+      try { localStorage.getItem(NORM_KEY) === "0" ? localStorage.removeItem(NORM_KEY) : localStorage.setItem(NORM_KEY, "0"); } catch (e) {}
+      paintNorm();
+    });
+    window.addEventListener("storage", e => { if (e.key === NORM_KEY) paintNorm(); });
+    paintNorm();
+    box.append(mute, makeBar(false, false), value, norm);
     slot.appendChild(box);
     boxes.push(box);
     render();

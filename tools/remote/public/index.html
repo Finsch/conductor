@@ -2632,6 +2632,7 @@
     let chef = null;                // sélection du chef : [{ id, why }]
     let chefKey = "";               // session + album en cours : nouvelle sélection quand il change
     const infos = new Map();        // fiches complètes reçues (page album)
+    const LIKE_SALT = Math.floor(Math.random() * 1e9);   // tirage différent à chaque ouverture de la télécommande
     const likeSeed = new Map();     // « Vous aimerez peut-être » : n° de tirage par album (↻)
     const covers = new Map();       // id → chemin /cover?a=…
     const asked = new Set();
@@ -3303,19 +3304,52 @@
         }
         out.push(is);
       }
-      // Vous aimerez peut-être : même famille, styles en commun, intensité proche ; jamais l'artiste de
-      // l'album, au plus 2 albums par artiste. ↻ : une autre sélection (un peu de hasard, parmi les proches)
-      const sty = new Set(a.styles || []);
+      // Vous aimerez peut-être : même règle que la page album du PC (js/album.js). Note de ressemblance :
+      // intensité (8), ressenti (4), styles (2), genre (1, famille ½) ; au moins un point commun hors
+      // intensité ; même artiste un peu moins (× 0,85) ; un album par artiste ; 4 tirés au hasard parmi
+      // les 12 plus proches (les plus proches ont plus de chances). ↻ : un autre tirage.
       const seedN = likeSeed.get(id) || 0;
-      const rnd = rng(hashOf(id + ":" + seedN) || 1);
-      const per = new Map();
-      const like = items().filter(x => x.id !== id && norm(x.artist) !== norm(a.artist)).map(x => ({ x,
-        s: (x.familyName && x.familyName === a.familyName ? 3 : 0) + (x.styles || []).filter(y => sty.has(y)).length * 2
-          + (a.aggressivity && x.aggressivity && Math.abs(a.aggressivity - x.aggressivity) <= 1 ? 1 : 0) }))
-        .filter(o => o.s >= 4).map(o => ({ x: o.x, s: o.s + (seedN ? rnd() * 5 : 0) }))
-        .sort((p, q) => q.s - p.s || (q.x.playCount || 0) - (p.x.playCount || 0))
-        .filter(o => { const k = norm(o.x.artist), n = per.get(k) || 0; if (n >= 2) return false; per.set(k, n + 1); return true; })
-        .slice(0, 6).map(o => o.x);
+      const rnd = rng(hashOf(id + ":" + seedN + ":" + LIKE_SALT) || 1);
+      const lower = l => new Set((l || []).map(x => String(x).toLowerCase()));
+      const overlap = (p, q) => {
+        const A = lower(p), B = lower(q);
+        if (!A.size || !B.size) return { score: 0, common: [] };
+        const common = [...A].filter(x => B.has(x));
+        return { score: common.length / Math.min(A.size, B.size), common };
+      };
+      const simil = (b) => {
+        const why = [];
+        let sc = 0;
+        if (a.aggressivity && b.aggressivity) {
+          const d = 1 - Math.abs(a.aggressivity - b.aggressivity) / 9;
+          sc += 8 * d * d;
+          if (Math.abs(a.aggressivity - b.aggressivity) <= 1) why.push("intensité " + b.aggressivity + "/10");
+        }
+        const m = overlap(a.moods, b.moods);
+        sc += 4 * m.score;
+        if (m.common.length) why.push("ressenti : " + m.common.slice(0, 3).join(", "));
+        const st2 = overlap(a.styles, b.styles);
+        sc += 2 * st2.score;
+        if (st2.common.length) why.push("styles : " + st2.common.slice(0, 3).join(", "));
+        let fam = false;
+        if (a.genre && b.genre && a.genre.toLowerCase() === b.genre.toLowerCase()) { sc += 1; fam = true; why.push("genre : " + b.genre); }
+        else if (a.familyName && a.familyName === b.familyName) { sc += 0.5; fam = true; why.push("famille : " + b.familyName); }
+        if (!m.common.length && !st2.common.length && !fam) return { score: 0, why };
+        if (a.artist === b.artist) sc *= 0.85;
+        return { score: sc, why };
+      };
+      const pool = items().filter(x => x.id !== id).map(x => Object.assign({ x }, simil(x)))
+        .filter(o => o.score > 0).sort((p, q) => q.score - p.score)
+        .filter((o, i, l) => l.findIndex(z => z.x.artist === o.x.artist) === i)
+        .slice(0, 12);
+      const left = pool.slice(), picked = [];
+      while (picked.length < 4 && left.length) {
+        let r = rnd() * left.reduce((t, o) => t + o.score, 0), i = 0;
+        while (i < left.length - 1 && (r -= left[i].score) > 0) i++;
+        picked.push(left.splice(i, 1)[0]);
+      }
+      picked.sort((p, q) => q.score - p.score);
+      const like = picked.map(o => o.x);
       if (like.length) {
         const h = E("h2", "ip-h2 ip-h2-row", "Vous aimerez peut-être");
         const again = E("button", "ip-regen", "↻");

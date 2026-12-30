@@ -70,6 +70,21 @@
   let switchTimer = null;
   let lastSwap = 0;
 
+  // Volume : celui choisi (pages, télécommande) × la correction de l'album (js/loudness.js)
+  let userVol = 1, normF = 1, rampTimer = 0;
+  const applyVol = () => decks.forEach(d => { d.volume = Math.max(0, Math.min(1, userVol * normF)); });
+  function setNorm(f, ramp) {
+    clearInterval(rampTimer);
+    if (!ramp || Math.abs(f - normF) < 0.01) { normF = f; applyVol(); return; }
+    const from = normF, t0 = Date.now();
+    rampTimer = setInterval(() => {
+      const k = Math.min(1, (Date.now() - t0) / 3000);
+      normF = from + (f - from) * k;
+      applyVol();
+      if (k >= 1) clearInterval(rampTimer);
+    }, 50);
+  }
+
   const audio = new EventTarget();
   Object.defineProperties(audio, {
     src: { get: () => deck().src, set: v => { deck().src = v; } },
@@ -78,7 +93,7 @@
     paused: { get: () => deck().paused },
     seeking: { get: () => deck().seeking },
     readyState: { get: () => deck().readyState },
-    volume: { get: () => deck().volume, set: v => decks.forEach(d => { d.volume = v; }) },
+    volume: { get: () => userVol, set: v => { userVol = v; applyVol(); } },
     muted: { get: () => deck().muted, set: m => decks.forEach(d => { d.muted = m; }) }
   });
   audio.play = () => deck().play();
@@ -523,6 +538,9 @@
       done: same ? state.done : [],
       startedAt: same ? state.startedAt : null
     });
+    // Volume égalisé : correction de cet album (mesuré une fois, en arrière-plan s'il ne l'est pas)
+    setNorm(normOf(meta.albumId), same);
+    measureLater(meta.albumId, state.tracks, meta.source);
     if (r) {
       const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
       let i = r.trackTitle ? state.tracks.findIndex(t => norm(t.title) === norm(r.trackTitle)) : -1;
@@ -535,6 +553,28 @@
     }
     loadTrack(index || 0, 0, true);
   }
+
+  // ---------- Volume égalisé entre albums (js/loudness.js) ----------
+  const normOf = id => typeof Loudness !== "undefined" ? Loudness.factor(id) : 1;
+  const MEASURABLE = /^(fichiers|local)$/;
+  function srcsOf(id) {
+    const a = Store.get(id);
+    if (!a) return Promise.resolve([]);
+    return albumTracks(a).then(res => res && MEASURABLE.test(res.source) ? res.tracks.map(t => srcOf(t)) : []).catch(() => []);
+  }
+  function measureLater(id, tracks, source) {
+    if (typeof Loudness === "undefined") return;
+    if (MEASURABLE.test(source || "")) Loudness.request(id, () => Promise.resolve(tracks.map(t => srcOf(t))), true);
+    const nx = queue[0];
+    if (nx) Loudness.request(nx, () => srcsOf(nx));   // le suivant de la file
+  }
+  if (typeof Loudness !== "undefined") Loudness.crawl(srcsOf);
+  document.addEventListener("loudness:measured", e => {
+    if (state && e.detail && e.detail.id === state.albumId) setNorm(normOf(state.albumId), true);
+  });
+  window.addEventListener("storage", e => {
+    if (e.key === "conductor01.normalize" && state) setNorm(normOf(state.albumId), true);
+  });
 
   function toggle() {
     if (!state) return;

@@ -9341,3 +9341,8 @@ html.is-phone .ho-card { left: 12px; right: 12px; width: auto; bottom: 16px; }
 .in-del-row { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--border); }
 .in-del-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .in-del-text .hint { margin: 0; font-size: 12px; }
+
+/* Volume égalisé entre albums (≈, pied de page — js/volume.js, js/loudness.js) */
+.vol-norm { margin-left: 4px; padding: 0 4px; font: inherit; font-size: 15px; line-height: 1; color: var(--text-muted); background: none; border: 0; border-radius: 4px; cursor: pointer; opacity: 0.55; }
+.vol-norm.is-on { color: var(--text); opacity: 1; }
+.vol-norm:hover { background: var(--surface); }
