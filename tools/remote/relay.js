@@ -482,7 +482,7 @@ function onMessage(peer, msg) {
   const allowed = ["toggle", "next", "prev", "star", "sleep", "volume", "volumeStep", "mute", "seek",
     "queuePlay", "queueRemove", "queueMove", "queueClear", "thoughtAdd", "thoughtDelete", "thoughtEdit",
     "search", "playAlbum", "queueAlbum", "bacAdd", "bacRemove", "bacMove", "albumInfo", "covers", "albumFav",
-    "playTrack", "resumeTake", "resumeDismiss", "albumSet", "trackFav", "queueNext"];
+    "playTrack", "resumeTake", "resumeDismiss", "albumSet", "trackFav"];
   if (!allowed.includes(name)) return;
   const cmd = { type: "cmd", name, value: msg.value };
   if (host) host.send(cmd);

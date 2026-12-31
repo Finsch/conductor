@@ -164,13 +164,6 @@
     Playback.addToQueue(a.id);
     flash("Ajouté à la file : " + a.title);
   }
-  function nextOne(a) {
-    if (typeof Playback === "undefined") return;
-    if (!Playback.state()) { Playback.playId(a.id); flash("Lecture : " + a.title); return; }
-    Playback.playNext(a.id);
-    flash("Lire ensuite : " + a.title);
-  }
-  const ICON_NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5l6 4-6 4z" fill="currentColor"/><path d="M12.5 8.5h8M3.5 16.5h17M3.5 20.5h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>';
   const ICON_QUEUE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h12M4 11.5h12M4 16.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17.5 14v6M14.5 17h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
@@ -216,12 +209,6 @@
     queue.title = "Ajouter à la file d'attente";
     queue.setAttribute("aria-label", "Ajouter " + a.title + " à la file d'attente");
     queue.addEventListener("click", () => queueOne(a));
-    const next = el("button", "bc-row-act");
-    next.type = "button";
-    next.innerHTML = ICON_NEXT;
-    next.title = "Lire ensuite (juste après l'album en cours)";
-    next.setAttribute("aria-label", "Lire " + a.title + " ensuite");
-    next.addEventListener("click", () => nextOne(a));
     const dur = el("span", "bc-row-dur", durationOf(a) ? formatLength(durationOf(a)) : "");
     const del = el("button", "bc-row-del", "×");
     del.type = "button";
@@ -231,7 +218,7 @@
       const bac = Store.bac(id);
       Store.updateBac(id, { albums: bac.albums.filter(x => x !== a.id) });
     });
-    li.append(grip, link, play, next, queue, dur, del);
+    li.append(grip, link, play, queue, dur, del);
     if (contentSort === "manual") dragRow(li);   // trié autrement : pas de glisser
     return li;
   }

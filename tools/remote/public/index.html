@@ -3396,14 +3396,7 @@
       $("ip-more-title").textContent = a.title || "album";
       const nt = (a.thoughts || []).length;
       const n = (bacs || []).filter(b => b.albums.includes(id)).length;
-      const cur = st();
-      const next = cur && cur.albumId !== id ? [sheetItem(ICON.queue, "Lire ensuite", li => {
-        vibrate(12); send("queueNext", { id });
-        li.querySelector(".grow").textContent = "Juste après l'album en cours ✓";
-        setTimeout(() => sheetOn("ip-more-sheet", false), 700);
-      }, "en tête de la file")] : [];
       $("ip-more-list").replaceChildren(
-        ...next,
         sheetItem(ICON.thought, "Thoughts", () => { sheetOn("ip-more-sheet", false); openThoughts2(id); }, nt ? String(nt) : ""),
         sheetItem(ICON.bac, "Ranger dans un bac", () => { sheetOn("ip-more-sheet", false); openBacSheet(id); }, n ? "dans " + plural(n, "bac") : ""),
         sheetItem(ICON.copy, "Copier", li => {

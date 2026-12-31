@@ -340,7 +340,6 @@
       if (value && Store.get(value.id)) Playback.playId(value.id, !!Playback.state());
     }
     else if (name === "queueAlbum") { if (value && Store.get(value.id)) Playback.addToQueue(value.id); }
-    else if (name === "queueNext") { if (value && Store.get(value.id)) Playback.playNext(value.id); }
     else if (name === "albumInfo") { albumInfo(value); return; }
     // Tier et intensité choisis sur la page album de l'iPhone (mêmes règles que la page album du PC)
     else if (name === "albumSet") {

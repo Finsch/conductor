@@ -364,7 +364,6 @@
     "sd:remove": id => { if (typeof SD !== "undefined") SD.remove(id); },
     "sd:allow": () => { if (typeof SD !== "undefined") SD.allow(); },
     addToQueue: id => addToQueue(id),
-    playNext: id => playNext(id),
     star: () => starWithFlash(),
     removeFromQueue: id => removeFromQueue(id),
     moveInQueue: (a, b) => moveInQueue(a, b),
@@ -758,15 +757,6 @@
   function addToQueue(albumId) {
     if (!albumId) return false;
     queue.push(albumId);
-    saveQueue();
-    emit();
-    return true;
-  }
-
-  // « Lire ensuite » : en tête de la file, juste après l'album en cours
-  function playNext(albumId) {
-    if (!albumId) return false;
-    queue.unshift(albumId);
     saveQueue();
     emit();
     return true;
@@ -2295,7 +2285,7 @@
     openAlbum: id => navigate(albumUrl(id)),
     // Album interrompu dont la progression est gardée (id), ou null
     parked: () => parked && Date.now() < parked.until ? parked.snap.albumId : null,
-    addToQueue, playNext, removeFromQueue, moveInQueue, clearQueue, playId, resume, handoffSnapshot, playTrack,
+    addToQueue, removeFromQueue, moveInQueue, clearQueue, playId, resume, handoffSnapshot, playTrack,
     queue: () => queue.slice(),
     inQueue: id => queue.includes(id),
     state: () => state,
@@ -2400,7 +2390,6 @@
       fullscreen: () => cmd("fullscreen"),
       star: () => cmd("star"),
       addToQueue: id => { mirror.queue.push(id); cmd("addToQueue", id); },
-      playNext: id => { mirror.queue.unshift(id); cmd("playNext", id); },
       removeFromQueue: (id, index) => { mirror.queue = mirror.queue.filter(x => x !== id); cmd("removeFromQueue", id, index); },
       moveInQueue: (a, b) => cmd("moveInQueue", a, b),
       clearQueue: () => cmd("clearQueue"),

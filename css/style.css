@@ -721,58 +721,6 @@ a.btn {
   visibility: visible;
 }
 
-.cover-next {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  color: var(--text);
-  background: rgba(20, 20, 20, 0.78);
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  visibility: hidden;
-}
-
-.cover-next[hidden],
-.rec-next[hidden] {
-  display: none;
-}
-
-.cover-next svg {
-  width: 18px;
-  height: 18px;
-}
-
-.cover-next:hover {
-  background: rgba(20, 20, 20, 0.92);
-}
-
-.album-card:hover .cover-next,
-.album-row:hover .cover-next,
-.nu-row:hover .cover-next,
-.cover-next:focus-visible,
-.cover-next.is-on {
-  visibility: visible;
-}
-
-@media (hover: none) {
-  .cover-next {
-    visibility: visible;
-  }
-}
-
-.row-cover .cover-next {
-  width: 20px;
-  height: 20px;
-}
-
-.row-cover .cover-next svg {
-  width: 12px;
-  height: 12px;
-}
-
 .row-cover .cover-actions {
   right: 2px;
   bottom: 2px;
